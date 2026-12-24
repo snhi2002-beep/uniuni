@@ -15,7 +15,9 @@ RUN pnpm install --no-frozen-lockfile
 
 # Resolve API requests through the Docker network at runtime/build time.
 ARG API_INTERNAL_URL=http://api:3001
+ARG NEXT_PUBLIC_API_HOST=http://api:3001
 ENV API_INTERNAL_URL=${API_INTERNAL_URL}
+ENV NEXT_PUBLIC_API_HOST=${NEXT_PUBLIC_API_HOST}
 
 RUN pnpm --filter web build
 
