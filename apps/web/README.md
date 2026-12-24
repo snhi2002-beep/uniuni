@@ -1,25 +1,42 @@
 # UniUni Workbench frontend
 
-This app recreates the supplied Workbench HTML reference as a responsive Next.js App Router application. It uses the existing API; it does not add or modify backend routes.
+The Next.js App Router frontend provides the UniUni lost-and-found feed, post creation, post detail views, and direct messaging. It communicates with the existing Express API through a same-origin `/api/*` rewrite so the ThunderID session cookie stays on the frontend origin.
 
 ## Local development
 
-The backend currently configures ThunderID's post-login and post-logout return URLs to `http://localhost:5000/login` and `http://localhost:5000/logout`. The web development server therefore uses port **5000**.
+Requirements: Node.js 24.21 or newer and pnpm 12.4.2.
 
-1. Start your existing API with its current environment configuration.
-2. Copy `.env.example` to `.env.local` and set `API_INTERNAL_URL` to the API origin. The backend defaults to port 3000 unless `APP_PORT` is set.
-3. From the repository root run:
+1. Configure the API by copying `apps/api/.env.example` to `apps/api/.env`. Set the PostgreSQL connection string and ThunderID client credentials.
+2. Keep `FRONTEND_URL=http://localhost:5000` in the API environment for local development. This is the port used by the Next.js dev server.
+3. Copy `apps/web/.env.example` to `apps/web/.env.local`. The default API origin is `http://localhost:3000`.
+4. From the repository root run:
 
 ```bash
 pnpm install
+pnpm --filter api dev
+```
+
+In a second terminal run:
+
+```bash
 pnpm --filter web dev
 ```
 
 Open http://localhost:5000.
 
-The frontend proxies `/api/*` through Next.js to the configured API origin. For the existing Docker Compose network, the default API origin is `http://api:3000` (the API service's current default listen port); the published host port does not change the container-to-container port. This keeps ThunderID's session cookie on the browser's frontend origin while the frontend reads the access token from the existing `GET /config` response.
+The frontend proxies browser requests under `/api/*` to the API. The frontend obtains the current access token from `GET /config`, keeps it in memory, and sends it as a Bearer token on API requests. The token is never hard-coded.
 
-ThunderID's configured return URLs already point to port 5000 in the current backend. This frontend intentionally works with that existing configuration; the backend was not changed.
+## Docker Compose
+
+From the repository root, copy `.env.example` to `.env`, set the PostgreSQL and ThunderID values, then run:
+
+```bash
+docker compose up --build -d
+```
+
+Open http://localhost:3000. The web container reaches the API at `http://api:3000`; port 3001 is published on the host for direct API access. The API health check verifies database connectivity before the web container starts.
+
+Set `FRONTEND_URL` to the actual public frontend origin when deploying. Configure the same origin in `CORS_ORIGINS` when direct cross-origin API requests are required. The ThunderID client/provider must allow the configured sign-in and sign-out return URLs.
 
 ## Frontend commands
 
@@ -29,15 +46,15 @@ pnpm --filter web build
 pnpm --filter web start
 ```
 
-The production server listens on port 3000 to match the existing web container port in Docker Compose. The existing backend's hard-coded localhost return URLs are development URLs; deploying to a different public domain requires the ThunderID redirect configuration in the backend/provider to match that domain.
+The production server listens on port 3000.
 
 ## Existing API routes used
 
 | Purpose | Method and route | Authentication |
 |---|---|---|
-| Read current session and access token | `GET /config` | ThunderID session |
+| Read current session and access token | `GET /config` | ThunderID session cookie |
 | Sign in | `GET /login` | Redirect flow |
-| Sign out | `GET /logout` | ThunderID session |
+| Sign out | `GET /logout` | ThunderID session cookie |
 | Read feed | `GET /post/` | Public |
 | Read one post | `GET /post/:id` | Public |
 | Publish a post | `POST /post/` | Bearer token |
@@ -48,10 +65,8 @@ The production server listens on port 3000 to match the existing web container p
 
 Message bodies use `{ "text": "..." }`. Post bodies use `{ "content": "...", "postType": "FOUND" }` or `LOST`.
 
-## Feature boundaries
+## Data and feature boundaries
 
-Posts and direct messages are stored by the existing backend. Conversation lists and open threads are refreshed by polling because the API does not expose a realtime event route.
+Posts and direct messages are stored in PostgreSQL by the existing API. Direct-message inboxes and threads refresh by polling because the API does not expose a realtime event route.
 
-The current backend does not expose routes or database fields for likes, comments, nested replies, reshares, follows, user discovery, or notifications. Those visible Workbench interactions are implemented in the frontend and stored in the browser's local storage. They work in the current browser/device, but are not synchronized with other users or devices. No mock API endpoints are called.
-
-The People to follow panel is populated from authors already present in the feed because the backend does not expose a users-directory endpoint.
+The API does not expose persisted likes, comments, nested replies, reshares, follows, a user directory, or notifications. The frontend does not fake server-side persistence for those features.
