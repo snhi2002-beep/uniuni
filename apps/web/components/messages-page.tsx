@@ -288,7 +288,7 @@ export function MessagesPage() {
         </div>
       </header>
 
-      <main className="messages-layout">
+      <main className={`messages-layout ${activeUserId ? "has-active-conversation" : "has-inbox"}`}>
         {status === "loading" ? (
           <section className="box messages-signed-out" role="status">
             <Avatar value="UniUni" size="large" />
@@ -398,6 +398,15 @@ export function MessagesPage() {
               {activeUserId ? (
                 <>
                   <div className="chat-header">
+                    <button
+                      className="chat-mobile-back"
+                      type="button"
+                      aria-label="Back to inbox"
+                      title="Back to inbox"
+                      onClick={() => selectConversation("")}
+                    >
+                      <Icon name="arrow-left" size={19} />
+                    </button>
                     <Avatar value={activeUserId} />
                     <div>
                       <h2>{shortId(activeUserId)}</h2>
