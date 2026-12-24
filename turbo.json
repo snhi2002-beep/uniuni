@@ -1,10 +1,17 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "globalEnv": ["PORT"],
+  "globalEnv": [
+    "PORT"
+  ],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*"
+      ],
       "outputs": [
         "dist/**",
         ".next/**",
@@ -12,11 +19,16 @@
         "!.next/dev/**",
         "public/dist/**"
       ],
-      "env": ["NEXT_PUBLIC_API_HOST"]
+      "env": [
+        "NEXT_PUBLIC_API_HOST",
+        "API_INTERNAL_URL"
+      ]
     },
     "test": {},
     "lint": {
-      "dependsOn": ["^build"]
+      "dependsOn": [
+        "^build"
+      ]
     },
     "dev": {
       "cache": false,
