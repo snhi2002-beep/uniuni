@@ -1,29 +1,42 @@
-
-import { Router, type Response} from "express";
+import { Router, type Response } from "express";
 import {
   handleSignIn,
   handleSignOut,
-  protect
+  protect,
 } from "@thunderid/express";
 import { getSession } from "../../util/sessionHandler.js";
 
 const router: Router = Router();
 
 router.get("/login", handleSignIn());
-
 router.get("/logout", handleSignOut());
 
+router.get(
+  "/config",
+  protect((res: Response) =>
+    res.status(401).json({
+      success: false,
+      message: "You are not signed in.",
+    }),
+  ),
+  async (req, res) => {
+    const { accessToken, user } = await getSession(req);
 
-router.get('/config', protect((res: Response) => res.status(401).send()), async (req, res) => {
-  const { accessToken, user } = await getSession(req);
-  res.status(200).json({
-    success: true,
-    message: "Authenticated successfully",
-    data: user,
-    auth:{
-        accessToken
+    if (!accessToken || !user) {
+      res.status(401).json({
+        success: false,
+        message: "Your session has expired. Please sign in again.",
+      });
+      return;
     }
-  });
-})
+
+    res.status(200).json({
+      success: true,
+      message: "Authenticated successfully",
+      data: user,
+      auth: { accessToken },
+    });
+  },
+);
 
 export default router;
