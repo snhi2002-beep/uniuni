@@ -5,22 +5,19 @@ ENV PNPM_HOME="/pnpm"
 ENV PATH="${PNPM_HOME}:${PATH}"
 RUN corepack enable
 
-FROM base AS prepare
-WORKDIR /app
-RUN corepack prepare pnpm@12.4.2 --activate
-RUN pnpm add --global turbo@2.11.14
-COPY . .
-RUN turbo prune web --docker
-
 FROM base AS builder
 WORKDIR /app
+
 RUN corepack prepare pnpm@12.4.2 --activate
 
-COPY --from=prepare /app/out/json/ .
+COPY . .
 RUN pnpm install --no-frozen-lockfile
 
-COPY --from=prepare /app/out/full/ .
-RUN pnpm exec turbo build --filter=web
+# Resolve API requests through the Docker network at runtime/build time.
+ARG API_INTERNAL_URL=http://api:3001
+ENV API_INTERNAL_URL=${API_INTERNAL_URL}
+
+RUN pnpm --filter web build
 
 FROM node:${NODE_VERSION}-alpine AS runner
 WORKDIR /app
