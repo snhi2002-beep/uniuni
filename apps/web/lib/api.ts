@@ -6,6 +6,29 @@ export function setApiAccessToken(token: string | null): void {
   currentAccessToken = token;
 }
 
+type ApiTokenRefreshHandler = () => Promise<string | null>;
+
+let apiTokenRefreshHandler: ApiTokenRefreshHandler | null = null;
+let tokenRefreshInFlight: Promise<string | null> | null = null;
+
+export function setApiTokenRefreshHandler(
+  handler: ApiTokenRefreshHandler | null,
+): void {
+  apiTokenRefreshHandler = handler;
+}
+
+async function refreshApiToken(): Promise<string | null> {
+  if (!apiTokenRefreshHandler) return null;
+
+  if (!tokenRefreshInFlight) {
+    tokenRefreshInFlight = apiTokenRefreshHandler().finally(() => {
+      tokenRefreshInFlight = null;
+    });
+  }
+
+  return tokenRefreshInFlight;
+}
+
 function readJwtSubject(token: string): string | null {
   const encodedPayload = token.split(".")[1];
   if (!encodedPayload) return null;
@@ -53,7 +76,8 @@ export async function apiRequest<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`/api${path}`, {
+  const requestUrl = `/api${path}`;
+  const requestInit: RequestInit = {
     method: options.method ?? "GET",
     headers,
     body:
@@ -61,7 +85,23 @@ export async function apiRequest<T>(
     credentials: "same-origin",
     cache: "no-store",
     signal: options.signal,
-  });
+  };
+
+  let response = await fetch(requestUrl, requestInit);
+
+  if (
+    response.status === 401 &&
+    path !== "/config" &&
+    token &&
+    !options.signal?.aborted
+  ) {
+    const refreshedToken = await refreshApiToken();
+
+    if (refreshedToken && !options.signal?.aborted) {
+      headers.set("Authorization", `Bearer ${refreshedToken}`);
+      response = await fetch(requestUrl, requestInit);
+    }
+  }
 
   const raw = await response.text();
   let payload: unknown = null;
