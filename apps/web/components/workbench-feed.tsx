@@ -561,7 +561,7 @@ export function WorkbenchFeed() {
   const [localState, setLocalState] = useState<LocalFeedState>(EMPTY_FEED_STATE);
   const [localStateReady, setLocalStateReady] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastTimer = useRef<number | null>(null);
 
   const authenticated = status === "authenticated";
   const viewerId = user?.sub ?? null;
