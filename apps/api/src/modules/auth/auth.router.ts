@@ -9,6 +9,7 @@ import {
   protect,
 } from "@thunderid/express";
 import { getSession } from "../../util/sessionHandler.js";
+import { HttpError } from "../../errors/http-error.js";
 
 const router: Router = Router();
 
@@ -30,23 +31,33 @@ router.get(
       message: "You are not signed in.",
     }),
   ),
-  async (req, res) => {
-    const { accessToken, user } = await getSession(req);
+  async (req, res, next) => {
+    try {
+      const { accessToken, user } = await getSession(req);
 
-    if (!accessToken || !user) {
-      res.status(401).json({
-        success: false,
-        message: "Your session has expired. Please sign in again.",
+      if (!accessToken || !user) {
+        res.status(401).json({
+          success: false,
+          message: "Your session has expired. Please sign in again.",
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Authenticated successfully",
+        data: user,
+        auth: { accessToken },
       });
-      return;
+    } catch (error) {
+      console.error("ThunderID session lookup failed:", error);
+      next(
+        new HttpError(
+          502,
+          "ThunderID could not retrieve your session. Please try again.",
+        ),
+      );
     }
-
-    res.status(200).json({
-      success: true,
-      message: "Authenticated successfully",
-      data: user,
-      auth: { accessToken },
-    });
   },
 );
 
