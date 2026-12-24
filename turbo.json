@@ -37,5 +37,15 @@
     "clean": {
       "cache": false
     }
-  }
+  },
+  "globalPassThroughEnv": [
+    "APP_PORT",
+    "FRONTEND_URL",
+    "THUNDERID_BASE_URL",
+    "CORS_ORIGINS",
+    "NODE_ENV",
+    "THUNDERID_CLIENT_ID",
+    "THUNDERID_CLIENT_SECRET",
+    "DATABASE_URL"
+  ]
 }
