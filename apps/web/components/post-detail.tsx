@@ -16,6 +16,8 @@ export function PostDetail() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (status === "loading") return;
+
     const controller = new AbortController();
 
     async function loadPost() {
@@ -40,7 +42,7 @@ export function PostDetail() {
     if (params.id) void loadPost();
 
     return () => controller.abort();
-  }, [params.id]);
+  }, [params.id, status]);
 
   return (
     <>
