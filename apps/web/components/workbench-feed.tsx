@@ -279,7 +279,7 @@ export function WorkbenchFeed() {
         </div>
       </header>
 
-      <div className="layout">
+      <div className="layout layout-feed-only">
         <aside className="left">
           <section className="box profile-box">
             <div className="cover" />
