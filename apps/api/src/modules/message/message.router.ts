@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { requireAuth } from "../auth/auth.middleware";
+import { requireAuth } from "../auth/auth.middleware.js";
 import {
   sendMessage,
   getMyMessages,
-} from "./message.controller";
+} from "./message.controller.js";
 
 const messageRouter: Router = Router();
 
