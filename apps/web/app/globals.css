@@ -1081,9 +1081,19 @@ svg {
 }
 
 
-/* The home feed no longer renders the optional sidebars. */
-.layout.layout-feed-only {
-  grid-template-columns: minmax(0, min(100%, 760px));
+/* The feed keeps the profile rail while the right-side panels are removed. */
+.layout.layout-feed {
+  grid-template-columns: 232px minmax(0, min(100%, 760px));
   justify-content: center;
-  gap: 0;
+  gap: 24px;
+}
+@media (max-width: 1000px) {
+  .layout.layout-feed {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .layout.layout-feed {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
