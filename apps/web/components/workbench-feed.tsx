@@ -105,7 +105,10 @@ function PostCard({
         <div className="post-heading">
           <h3>{authorName}</h3>
           {ownsPost ? <p className="soft">Your post</p> : null}
-          <p className="soft">{formatRelativeTime(item.createdAt)}</p>
+          <div className="post-meta-row">
+            <p className="soft">{formatRelativeTime(item.createdAt)}</p>
+            <PostTypeBadge type={item.post.postType} />
+          </div>
         </div>
         <div className="post-header-actions">
           {item.post.userId !== viewerId ? (
@@ -132,9 +135,6 @@ function PostCard({
         </div>
       </header>
 
-      <div className="post-type-row">
-        <PostTypeBadge type={item.post.postType} />
-      </div>
       <p className="text">{item.post.content}</p>
     </article>
   );
