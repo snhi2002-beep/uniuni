@@ -1079,3 +1079,11 @@ svg {
   width: 100%;
   display: block;
 }
+
+
+/* The home feed no longer renders the optional sidebars. */
+.layout.layout-feed-only {
+  grid-template-columns: minmax(0, min(100%, 760px));
+  justify-content: center;
+  gap: 0;
+}
