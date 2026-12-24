@@ -1,76 +1,108 @@
-# Turborepo Docker starter
+# UniUni
 
-This is a community-maintained example. If you experience a problem, please submit a pull request with a fix. GitHub Issues will be closed.
+UniUni is a lost-and-found community application for sharing FOUND and LOST listings and messaging other members.
 
-## Using this example
+## Applications
 
-Run the following command:
+- `apps/web`: Next.js App Router frontend.
+- `apps/api`: Express 5 API using ThunderID authentication and Prisma ORM 8 (PostgreSQL).
+- `packages/*`: shared workspace packages.
 
-```sh
-npx create-turbo@latest -e with-docker
+## Requirements
+
+- Node.js 24.21+
+- pnpm 12.4.2
+- PostgreSQL 15+
+- A configured ThunderID application/client
+
+## Local development
+
+Install dependencies from the repository root:
+
+```bash
+corepack enable
+corepack prepare pnpm@12.4.2 --activate
+pnpm install
 ```
 
-## What's inside?
+Configure the API:
 
-This Turborepo includes the following:
-
-### Apps and Packages
-
-- `web`: a [Next.js](https://nextjs.org/) app
-- `api`: an [Express](https://expressjs.com/) server
-- `@repo/ui`: a React component library
-- `@repo/logger`: Isomorphic logger (a small wrapper around `console.log`)
-- `@repo/eslint-config`: ESLint presets
-- `@repo/typescript-config`: shared TypeScript configurations
-- `@repo/jest-presets`: Jest configurations
-
-Each package and app is written in [TypeScript](https://www.typescriptlang.org/).
-
-### Docker
-
-This repo is configured to be built with Docker Compose. To build all apps in this repo:
-
-```sh
-# Install dependencies
-pnpm install --frozen-lockfile
-
-# Create a network that allows containers to communicate using their
-# container names as hostnames
-docker network create app_network
-
-# Build the production images
-docker compose build
-
-# Start production in detached mode
-docker compose up -d
+```bash
+# Copy apps/api/.env.example to apps/api/.env
 ```
 
-Open http://localhost:3000.
+Set `DATABASE_URL`, `THUNDERID_BASE_URL`, `THUNDERID_CLIENT_ID`, and `THUNDERID_CLIENT_SECRET`. Keep `FRONTEND_URL=http://localhost:5000` for local development.
 
-To shut down all running containers:
+Configure the frontend:
 
-```sh
-docker compose down
+```bash
+# Copy apps/web/.env.example to apps/web/.env.local
 ```
 
-### Remote Caching
+Start the API and web app in separate terminals:
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-This example includes optional remote caching. In the Dockerfiles of the apps, uncomment the build arguments for `TURBO_TEAM` and `TURBO_TOKEN`. Then, pass these build arguments to your Docker build.
-
-You can test this behavior using a command like:
-
-```sh
-docker build -f apps/web/Dockerfile . --build-arg TURBO_TEAM="your-team-name" --build-arg TURBO_TOKEN="your-token" --no-cache
+```bash
+pnpm --filter api dev
+pnpm --filter web dev
 ```
 
-### Utilities
+Open http://localhost:5000. The API listens on port 3000 by default.
 
-This Turborepo has some additional tools already set up for you:
+Make sure the Prisma contract and database migrations in `apps/api` have been applied to the PostgreSQL database before starting the app. See [apps/api/prisma-8.md](apps/api/prisma-8.md).
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Jest](https://jestjs.io) test runner for all things JavaScript
-- [Prettier](https://prettier.io) for code formatting
+## Docker Compose
+
+Copy `.env.example` to `.env` and set the PostgreSQL and ThunderID credentials. Then run:
+
+```bash
+docker compose up --build -d
+docker compose ps
+docker compose logs -f api web
+```
+
+Open http://localhost:3000. The API is available on the host at http://localhost:3001 and listens on port 3000 inside the Docker network. Compose creates its own bridge network. The API health check verifies that it can query the PostgreSQL Post table before the web container starts.
+
+For Docker Desktop, the example environment uses `host.docker.internal` to reach PostgreSQL and ThunderID running on the host. On Linux, Compose adds the host-gateway mapping. For hosted services, replace these values with their real DNS names and use a valid TLS certificate for ThunderID.
+
+## API routes
+
+| Route | Purpose | Access |
+|---|---|---|
+| `GET /health` | API and database readiness | Public |
+| `GET /login` | ThunderID sign-in | Public |
+| `GET /logout` | ThunderID sign-out | Session |
+| `GET /config` | Current profile and access token | Session |
+| `GET /post/` | List posts, newest first | Public |
+| `POST /post/` | Create a FOUND or LOST post | Bearer token |
+| `GET /post/:id` | Read a post | Public |
+| `DELETE /post/:id` | Delete own post | Bearer token |
+| `GET /message/` | List messages for current user | Bearer token |
+| `GET /message/?with=USER_ID` | Read a two-way conversation | Bearer token |
+| `POST /message/send?to=USER_ID` | Send a direct message | Bearer token |
+
+Protected routes validate the Bearer token with ThunderID's `/oauth2/userinfo` endpoint. The frontend reads the current access token from `GET /config` and attaches it to subsequent API requests.
+
+## Database
+
+The existing PostgreSQL contract contains:
+
+- `Post`: author ID, content, FOUND/LOST type, creation and update timestamps.
+- `Message`: sender ID/name, receiver ID, message text and creation timestamp.
+
+No additional table is required for the current persistent features. User identity is managed by ThunderID; the API stores its subject identifier rather than maintaining a second password/user store.
+
+## Current limitations
+
+- Direct messages refresh through polling; there is no WebSocket or realtime API.
+- The API has no persisted endpoints for likes, comments, reshares, follows, notifications, or user discovery.
+- Message history is returned as a full list; pagination is not implemented yet.
+
+## Useful commands
+
+```bash
+pnpm build
+pnpm lint
+pnpm test
+pnpm --filter api build
+pnpm --filter web build
+```
