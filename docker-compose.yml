@@ -8,11 +8,13 @@ services:
     environment:
       APP_PORT: 3000
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the root .env file}
-      THUNDERID_BASE_URL: ${THUNDERID_BASE_URL:-https://localhost:8090}
+      THUNDERID_BASE_URL: ${THUNDERID_BASE_URL:-https://host.docker.internal:8090}
       THUNDERID_CLIENT_ID: ${THUNDERID_CLIENT_ID:?Set THUNDERID_CLIENT_ID in the root .env file}
       THUNDERID_CLIENT_SECRET: ${THUNDERID_CLIENT_SECRET:?Set THUNDERID_CLIENT_SECRET in the root .env file}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "3001:3000"
     healthcheck:
