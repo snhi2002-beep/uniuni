@@ -142,6 +142,7 @@ export function displayName(user: ThunderIdUser | null): string {
     .trim();
 
   return (
+    user.displayName?.trim() ||
     user.name?.trim() ||
     fullName ||
     user.preferred_username?.trim() ||
