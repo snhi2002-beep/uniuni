@@ -132,9 +132,10 @@ svg {
   display: inline-grid;
   place-items: center;
   border-radius: 10px;
-  background: var(--navy);
+  background: #c93632;
   color: #fff;
   font-size: 11px;
+  font-weight: 700;
 }
 .sign-in-action {
   border: 1px solid var(--navy);
@@ -974,3 +975,89 @@ svg {
   }
   .create-post-fab svg { width: 20px; height: 20px; }
 }
+
+
+/* Profile avatar and account menu */
+.profile-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.profile-avatar-trigger {
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 3px 5px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--navy);
+}
+.profile-avatar-trigger:hover,
+.profile-avatar-trigger[aria-expanded="true"] {
+  background: var(--page);
+  border-color: var(--rule);
+}
+.profile-avatar-trigger .avatar { width: 32px; height: 32px; font-size: 12px; }
+.profile-avatar-caret {
+  width: 7px;
+  height: 7px;
+  margin: -4px 2px 0 0;
+  border-right: 1.5px solid var(--soft);
+  border-bottom: 1.5px solid var(--soft);
+  transform: rotate(45deg);
+}
+.profile-menu {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 60;
+  width: min(260px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: 0 12px 32px rgba(20, 38, 63, .18);
+}
+.profile-menu-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  min-width: 0;
+}
+.profile-menu-summary > div:last-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.profile-menu-summary b {
+  color: var(--ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.profile-menu-summary span {
+  color: var(--soft);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.profile-menu-divider {
+  height: 1px;
+  margin: 5px 0;
+  background: var(--rule);
+}
+.profile-menu-logout {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: #c93632;
+  font-size: 14px;
+  font-weight: 600;
+}
+.profile-menu-logout:hover { background: #fff1f0; }
+.profile-menu-logout svg { width: 17px; height: 17px; }
