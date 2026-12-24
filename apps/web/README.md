@@ -17,7 +17,7 @@ pnpm --filter web dev
 
 Open http://localhost:5000.
 
-The frontend proxies `/api/*` through Next.js to the configured API origin. This keeps ThunderID's session cookie on the browser's frontend origin while the frontend reads the access token from the existing `GET /config` response.
+The frontend proxies `/api/*` through Next.js to the configured API origin. For the existing Docker Compose network, the default API origin is `http://api:3000` (the API service's current default listen port); the published host port does not change the container-to-container port. This keeps ThunderID's session cookie on the browser's frontend origin while the frontend reads the access token from the existing `GET /config` response.
 
 ThunderID's configured return URLs already point to port 5000 in the current backend. This frontend intentionally works with that existing configuration; the backend was not changed.
 
