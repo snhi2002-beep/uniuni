@@ -46,8 +46,14 @@ app.use(
 
 app.get("/health", async (_req, res, next) => {
   try {
-    await db.orm.public.Post.limit(1).first();
-    res.status(200).json({ success: true, message: "API and database are healthy" });
+    await Promise.all([
+      db.orm.public.Post.limit(1).first(),
+      db.orm.public.Message.limit(1).first(),
+    ]);
+    res.status(200).json({
+      success: true,
+      message: "API and database schema are healthy",
+    });
   } catch (error) {
     next(error);
   }
