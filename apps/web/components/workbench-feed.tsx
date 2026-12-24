@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import {
+  ApiError,
   apiRequest,
   displayName,
   formatRelativeTime,
@@ -21,7 +22,6 @@ import { ProfileMenu } from "@/components/profile-menu";
 import { Avatar, Icon, Toast } from "@/components/ui";
 import type {
   ApiEnvelope,
-  LocalFeedState,
   Message,
   Post,
   PostType,
@@ -195,8 +195,13 @@ export function WorkbenchFeed() {
           if (otherId) conversations.add(otherId);
         }
         setMessageCount(conversations.size);
-      } catch {
-        if (!cancelled) setMessageCount(0);
+      } catch (error) {
+        if (!cancelled) {
+          setMessageCount(0);
+          if (error instanceof ApiError && error.status === 401) {
+            await refreshSession();
+          }
+        }
       }
     };
 
@@ -207,7 +212,7 @@ export function WorkbenchFeed() {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [accessToken, viewerId]);
+  }, [accessToken, viewerId, refreshSession]);
 
   const feedItems = useMemo<FeedItem[]>(
     () =>
@@ -244,6 +249,9 @@ export function WorkbenchFeed() {
       notify("Post deleted");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Could not delete this post.");
+      if (error instanceof ApiError && error.status === 401) {
+        await refreshSession();
+      }
     }
   }
 
