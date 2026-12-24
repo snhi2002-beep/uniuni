@@ -1,10 +1,10 @@
-import { db } from "../../prisma/db";
+import { db } from "../../prisma/db.js";
 import { and, or } from "@prisma/orm-postgres/orm-client";
 
-import {
+import type {
   CreateMessageInput,
   GetUserMessagesInput,
-} from "./message.types";
+} from "./message.types.js";
 
 export const createMessage = async (
   data: CreateMessageInput
