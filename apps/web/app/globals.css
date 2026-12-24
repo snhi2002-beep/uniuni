@@ -1062,3 +1062,20 @@ svg {
 }
 .profile-menu-logout:hover { background: #fff1f0; }
 .profile-menu-logout svg { width: 17px; height: 17px; }
+
+
+/* Own-post options menu */
+.post-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.post-action-menu {
+  top: 34px;
+  right: 0;
+  min-width: 150px;
+}
+.post-action-menu .menu-item {
+  width: 100%;
+  display: block;
+}
