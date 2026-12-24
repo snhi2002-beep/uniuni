@@ -1,27 +1,50 @@
 services:
-  web:
-    container_name: web
-    build:
-      context: .
-      dockerfile: ./apps/web/Dockerfile
-    restart: always
-    ports:
-      - 3000:3000
-    networks:
-      - app_network
   api:
-    container_name: api
+    container_name: uniuni-api
     build:
       context: .
       dockerfile: ./apps/api/Dockerfile
-    restart: always
+    restart: unless-stopped
+    environment:
+      APP_PORT: 3000
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the root .env file}
+      THUNDERID_BASE_URL: ${THUNDERID_BASE_URL:-https://localhost:8090}
+      THUNDERID_CLIENT_ID: ${THUNDERID_CLIENT_ID:?Set THUNDERID_CLIENT_ID in the root .env file}
+      THUNDERID_CLIENT_SECRET: ${THUNDERID_CLIENT_SECRET:?Set THUNDERID_CLIENT_SECRET in the root .env file}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
     ports:
-      - 3001:3001
+      - "3001:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
     networks:
       - app_network
 
-# Define a network, which allows containers to communicate
-# with each other, by using their container name as a hostname
+  web:
+    container_name: uniuni-web
+    build:
+      context: .
+      dockerfile: ./apps/web/Dockerfile
+      args:
+        API_INTERNAL_URL: http://api:3000
+        NEXT_PUBLIC_API_HOST: http://api:3000
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - app_network
+
 networks:
   app_network:
-    external: true
+    driver: bridge
