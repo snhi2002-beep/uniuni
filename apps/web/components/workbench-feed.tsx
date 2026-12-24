@@ -104,7 +104,7 @@ function PostCard({
         <Avatar value={authorName} />
         <div className="post-heading">
           <h3>{authorName}</h3>
-          <p className="soft">{ownsPost ? "Your post" : "UniUni member"}</p>
+          {ownsPost ? <p className="soft">Your post</p> : null}
           <p className="soft">{formatRelativeTime(item.createdAt)}</p>
         </div>
         <div className="post-header-actions">
@@ -134,9 +134,6 @@ function PostCard({
 
       <div className="post-type-row">
         <PostTypeBadge type={item.post.postType} />
-        <Link className="post-detail-link" href={`/posts/${item.post.id}`}>
-          View post <Icon name="external" size={13} />
-        </Link>
       </div>
       <p className="text">{item.post.content}</p>
     </article>
