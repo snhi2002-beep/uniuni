@@ -1,4 +1,8 @@
-import { Router, type Response } from "express";
+import {
+  Router,
+  type RequestHandler,
+  type Response,
+} from "express";
 import {
   handleSignIn,
   handleSignOut,
@@ -8,11 +12,18 @@ import { getSession } from "../../util/sessionHandler.js";
 
 const router: Router = Router();
 
+const preventSessionCaching: RequestHandler = (_req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  res.set("Pragma", "no-cache");
+  next();
+};
+
 router.get("/login", handleSignIn());
 router.get("/logout", handleSignOut());
 
 router.get(
   "/config",
+  preventSessionCaching,
   protect((res: Response) =>
     res.status(401).json({
       success: false,
