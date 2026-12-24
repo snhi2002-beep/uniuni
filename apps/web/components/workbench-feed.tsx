@@ -17,6 +17,7 @@ import {
   shortId,
 } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
+import { ProfileMenu } from "@/components/profile-menu";
 import { Avatar, Icon, Toast } from "@/components/ui";
 import type {
   ApiEnvelope,
@@ -198,7 +199,6 @@ export function WorkbenchFeed() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [feedError, setFeedError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
   const [messageCount, setMessageCount] = useState(0);
   const [localState, setLocalState] = useState<LocalFeedState>(EMPTY_FEED_STATE);
   const [localStateReady, setLocalStateReady] = useState(false);
@@ -295,15 +295,6 @@ export function WorkbenchFeed() {
     [posts],
   );
 
-  const filteredItems = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return feedItems;
-
-    return feedItems.filter(({ post }) =>
-      `${post.content} ${post.userId} ${post.postType}`.toLowerCase().includes(query),
-    );
-  }, [feedItems, search]);
-
   const peopleToFollow = useMemo(
     () =>
       Array.from(new Set(posts.map((post) => post.userId)))
@@ -353,17 +344,6 @@ export function WorkbenchFeed() {
             <span>Workbench</span>
           </Link>
 
-          <label className="find">
-            <Icon name="search" size={18} />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search posts"
-              aria-label="Search posts"
-            />
-          </label>
-
           <nav className="header-actions" aria-label="Main navigation">
             {authenticated ? (
               <Link className="inbox-link" href="/messages">
@@ -374,16 +354,7 @@ export function WorkbenchFeed() {
                 ) : null}
               </Link>
             ) : null}
-            {authenticated ? (
-              <a className="auth-action" href="/api/logout">
-                <Icon name="logout" size={17} />
-                <span>Sign out</span>
-              </a>
-            ) : (
-              <a className="auth-action sign-in-action" href="/api/login">
-                Sign in
-              </a>
-            )}
+            <ProfileMenu user={authenticated ? user : null} />
           </nav>
         </div>
       </header>
@@ -439,8 +410,8 @@ export function WorkbenchFeed() {
           <div className="feed-list">
             {loading ? (
               <div className="box feed-state">Loading the latest posts…</div>
-            ) : filteredItems.length > 0 ? (
-              filteredItems.map((item) => (
+            ) : feedItems.length > 0 ? (
+              feedItems.map((item) => (
                 <PostCard
                   key={item.key}
                   item={item}
@@ -451,7 +422,7 @@ export function WorkbenchFeed() {
               ))
             ) : (
               <p className="box soft empty-state" id="empty">
-                No posts match. Try a different word.
+                No posts have been published yet.
               </p>
             )}
           </div>
