@@ -7,10 +7,8 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
 } from "react";
 import {
-  ApiError,
   apiRequest,
   displayName,
   formatRelativeTime,
@@ -201,9 +199,6 @@ export function WorkbenchFeed() {
   const [loading, setLoading] = useState(true);
   const [feedError, setFeedError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [draft, setDraft] = useState("");
-  const [postType, setPostType] = useState<PostType>("FOUND");
-  const [publishing, setPublishing] = useState(false);
   const [messageCount, setMessageCount] = useState(0);
   const [localState, setLocalState] = useState<LocalFeedState>(EMPTY_FEED_STATE);
   const [localStateReady, setLocalStateReady] = useState(false);
@@ -326,40 +321,6 @@ export function WorkbenchFeed() {
     }));
   }
 
-  async function publishPost(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const content = draft.trim();
-    if (!content) return;
-    if (!accessToken) {
-      notify("Sign in to publish a post");
-      return;
-    }
-
-    setPublishing(true);
-    try {
-      const response = await apiRequest<ApiEnvelope<Post>>("/post/", {
-        method: "POST",
-        token: accessToken,
-        body: { content, postType },
-      });
-      setPosts((current) => [response.data, ...current]);
-      setDraft("");
-      setSearch("");
-      notify("Post published");
-    } catch (error) {
-      if (error instanceof Error) {
-        notify(error.message);
-        if (error instanceof ApiError && error.status === 401) {
-          await refreshSession();
-        }
-      } else {
-        notify("Could not publish your post.");
-      }
-    } finally {
-      setPublishing(false);
-    }
-  }
-
   async function deletePost(post: Post) {
     if (!accessToken) {
       notify("Sign in to delete a post");
@@ -453,38 +414,6 @@ export function WorkbenchFeed() {
         </aside>
 
         <main className="feed-column">
-          {authenticated ? (
-            <form className="box composer" onSubmit={(event) => void publishPost(event)}>
-              <div className="row">
-                <Avatar value={viewerName} />
-                <textarea
-                  rows={1}
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  placeholder={`Share an update, ${viewerName.split(" ")[0]}`}
-                  aria-label="Write a post"
-                  maxLength={5000}
-                />
-              </div>
-              <div className="composer-foot">
-                <label className="post-type-control">
-                  <span>Post type</span>
-                  <select
-                    value={postType}
-                    onChange={(event) => setPostType(event.target.value as PostType)}
-                    aria-label="Post type"
-                  >
-                    <option value="FOUND">Found</option>
-                    <option value="LOST">Lost</option>
-                  </select>
-                </label>
-                <button className="primary" type="submit" disabled={!draft.trim() || publishing}>
-                  {publishing ? "Posting…" : "Post"}
-                </button>
-              </div>
-            </form>
-          ) : null}
-
           {status === "unavailable" ? (
             <div className="box feed-error" role="alert">
               <p>Cannot reach the API. Check that the backend is running and API_INTERNAL_URL is correct.</p>
@@ -551,6 +480,11 @@ export function WorkbenchFeed() {
           <p className="soft note">Workbench · UniUni community</p>
         </aside>
       </div>
+
+      <Link className="create-post-fab" href="/create-post" aria-label="Create a post">
+        <Icon name="plus" size={23} />
+        <span>Create post</span>
+      </Link>
 
       {toastMessage ? <Toast>{toastMessage}</Toast> : null}
     </>
