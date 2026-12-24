@@ -1,6 +1,6 @@
 
 import type { RequestHandler } from "express";
-import * as postService from "./post.service";
+import * as postService from "./post.service.js";
 
 
 export const createPost: RequestHandler = async (req, res, next) => {
