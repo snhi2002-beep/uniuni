@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { ProfileMenu } from "@/components/profile-menu";
 import { Avatar, Icon } from "@/components/ui";
 import { ApiError, apiRequest, displayName } from "@/lib/api";
 import type { ApiEnvelope, Post, PostType } from "@/lib/types";
@@ -79,16 +80,7 @@ export function CreatePostPage() {
                 <span>Messages</span>
               </Link>
             ) : null}
-            {authenticated ? (
-              <a className="auth-action" href="/api/logout">
-                <Icon name="logout" size={17} />
-                <span>Sign out</span>
-              </a>
-            ) : (
-              <a className="auth-action sign-in-action" href="/api/login">
-                Sign in
-              </a>
-            )}
+            <ProfileMenu user={authenticated ? user : null} />
           </nav>
         </div>
       </header>
