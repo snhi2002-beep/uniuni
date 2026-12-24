@@ -470,31 +470,7 @@ export function WorkbenchFeed() {
 
         </main>
 
-        <aside className="right">
-          <section className="box side">
-            <h2>People to follow</h2>
-            <PeopleToFollow
-              userIds={peopleToFollow}
-              follows={localState.follows}
-              onToggle={toggleFollow}
-            />
-          </section>
 
-          <section className="box side news">
-            <h2>Trending at work</h2>
-            <ol>
-              {trendingTopics.map((topic) => (
-                <li key={topic.title}>
-                  <div>
-                    {topic.title}
-                    <span className="soft">{topic.subtitle}</span>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-          <p className="soft note">Workbench · UniUni community</p>
-        </aside>
       </div>
 
       <Link className="create-post-fab" href="/create-post" aria-label="Add post">
