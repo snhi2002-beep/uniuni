@@ -11,6 +11,7 @@ import {
 } from "react";
 import { ApiError, apiRequest, formatRelativeTime, getAllMessages, shortId } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
+import { ProfileMenu } from "@/components/profile-menu";
 import { Avatar, Icon, Toast } from "@/components/ui";
 import type { ApiEnvelope, Message } from "@/lib/types";
 
@@ -280,16 +281,7 @@ export function MessagesPage() {
               <Icon name="arrow-left" size={18} />
               <span>Back to feed</span>
             </Link>
-            {authenticated ? (
-              <a className="auth-action" href="/api/logout">
-                <Icon name="logout" size={17} />
-                <span>Sign out</span>
-              </a>
-            ) : (
-              <a className="auth-action sign-in-action" href="/api/login">
-                Sign in
-              </a>
-            )}
+            <ProfileMenu user={authenticated ? user : null} />
           </nav>
         </div>
       </header>
