@@ -481,9 +481,9 @@ export function WorkbenchFeed() {
         </aside>
       </div>
 
-      <Link className="create-post-fab" href="/create-post" aria-label="Create a post">
+      <Link className="create-post-fab" href="/create-post" aria-label="Add post">
         <Icon name="plus" size={23} />
-        <span>Create post</span>
+        <span>Add Post</span>
       </Link>
 
       {toastMessage ? <Toast>{toastMessage}</Toast> : null}
