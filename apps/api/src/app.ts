@@ -8,10 +8,12 @@ import { configs } from "./configs/dotenv.config.js";
 import postRouter from "./modules/post/post.router.js";
 import messageRouter from "./modules/message/message.router.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
+import { db } from "./prisma/db.js";
 
 const app: Express = express();
 
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 
 app.use(helmet());
 app.use(
@@ -42,8 +44,13 @@ app.use(
   }),
 );
 
-app.get("/health", (_req, res) => {
-  res.status(200).json({ success: true, message: "API is healthy" });
+app.get("/health", async (_req, res, next) => {
+  try {
+    await db.orm.public.Post.limit(1).first();
+    res.status(200).json({ success: true, message: "API and database are healthy" });
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.use("/", loginRouter);
