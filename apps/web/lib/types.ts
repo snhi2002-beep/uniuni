@@ -11,6 +11,7 @@ export interface ApiEnvelope<T> {
 
 export interface ThunderIdUser {
   sub: string;
+  displayName?: string | null;
   name?: string | null;
   given_name?: string | null;
   family_name?: string | null;
