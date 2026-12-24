@@ -27,53 +27,11 @@ import type {
   PostType,
 } from "@/lib/types";
 
-const STORAGE_KEY = "uniuni.workbench.feed.v1";
-
-const EMPTY_FEED_STATE: LocalFeedState = {
-  interactions: {},
-  follows: [],
-  reshares: [],
-};
-
-const emptyInteraction = (): PostInteraction => ({
-  liked: false,
-  likeCount: 0,
-  comments: [],
-  reshared: false,
-  shareCount: 0,
-});
-
 type FeedItem = {
   key: string;
   post: Post;
   createdAt: string;
 };
-
-const trendingTopics = [
-  { title: "Four-day week trials", subtitle: "Work and wellbeing" },
-  { title: "Hiring juniors in 2027", subtitle: "Careers and growth" },
-  { title: "Design systems that last", subtitle: "Product and design" },
-];
-
-function newId(prefix: string): string {
-  return `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
-}
-
-function safeReadFeedState(): LocalFeedState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return EMPTY_FEED_STATE;
-
-    const parsed = JSON.parse(raw) as Partial<LocalFeedState>;
-    return {
-      interactions: {},
-      follows: Array.isArray(parsed.follows) ? parsed.follows : [],
-      reshares: [],
-    };
-  } catch {
-    return EMPTY_FEED_STATE;
-  }
-}
 
 function PostTypeBadge({ type }: { type: PostType }) {
   return (
@@ -181,69 +139,12 @@ function PostCard({
   );
 }
 
-function PeopleToFollow({
-  userIds,
-  follows,
-  onToggle,
-}: {
-  userIds: string[];
-  follows: string[];
-  onToggle: (userId: string) => void;
-}) {
-  if (userIds.length === 0) {
-    return (
-      <p className="soft side-empty">
-        People who post in the community will appear here.
-      </p>
-    );
-  }
-
-  return (
-    <div>
-      {userIds.map((userId) => {
-        const following = follows.includes(userId);
-        const label = `Member ${shortId(userId)}`;
-
-        return (
-          <div className="person" key={userId}>
-            <Avatar value={userId} />
-            <div className="person-copy">
-              <b>{label}</b>
-              <span className="soft">UniUni member</span>
-            </div>
-            <div className="person-actions">
-              <button
-                className="follow"
-                type="button"
-                aria-pressed={following}
-                onClick={() => onToggle(userId)}
-              >
-                {following ? "Following" : "Follow"}
-              </button>
-              <Link
-                className="person-message"
-                href={`/messages?with=${encodeURIComponent(userId)}`}
-                aria-label={`Message ${label}`}
-                title="Message this member"
-              >
-                <Icon name="message" size={17} />
-              </Link>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 export function WorkbenchFeed() {
   const { status, user, accessToken, refreshSession } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [feedError, setFeedError] = useState<string | null>(null);
   const [messageCount, setMessageCount] = useState(0);
-  const [localState, setLocalState] = useState<LocalFeedState>(EMPTY_FEED_STATE);
-  const [localStateReady, setLocalStateReady] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
 
@@ -270,23 +171,9 @@ export function WorkbenchFeed() {
   }, []);
 
   useEffect(() => {
-    setLocalState(safeReadFeedState());
-    setLocalStateReady(true);
-  }, []);
-
-  useEffect(() => {
     if (status === "loading") return;
     void loadPosts();
   }, [loadPosts, status]);
-
-  useEffect(() => {
-    if (!localStateReady) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(localState));
-    } catch {
-      notify("Your browser could not save local feed interactions.");
-    }
-  }, [localState, localStateReady, notify]);
 
   useEffect(() => {
     if (!accessToken || !viewerId) {
@@ -337,26 +224,9 @@ export function WorkbenchFeed() {
     [posts],
   );
 
-  const peopleToFollow = useMemo(
-    () =>
-      Array.from(new Set(posts.map((post) => post.userId)))
-        .filter((id) => id !== viewerId)
-        .slice(0, 4),
-    [posts, viewerId],
-  );
-
   const ownPosts = posts.filter((post) => post.userId === viewerId);
   const foundPosts = posts.filter((post) => post.postType === "FOUND").length;
   const lostPosts = posts.filter((post) => post.postType === "LOST").length;
-
-  function toggleFollow(userId: string) {
-    setLocalState((current) => ({
-      ...current,
-      follows: current.follows.includes(userId)
-        ? current.follows.filter((id) => id !== userId)
-        : [...current.follows, userId],
-    }));
-  }
 
   async function deletePost(post: Post) {
     if (!accessToken) {
