@@ -37,8 +37,8 @@ app.use(
     clientSecret: configs.client_secret,
     afterSignInUrl: `${configs.frontend_url}/login`,
     afterSignOutUrl: `${configs.frontend_url}/logout`,
-    onSignIn: (res: Response) => res.redirect("/"),
-    onSignOut: (res: Response) => res.redirect("/"),
+    onSignIn: (res: Response) => res.redirect(configs.frontend_url),
+    onSignOut: (res: Response) => res.redirect(configs.frontend_url),
   }),
 );
 
