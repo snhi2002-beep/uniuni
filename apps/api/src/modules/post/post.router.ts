@@ -1,7 +1,7 @@
 
 import { Router } from "express";
-import * as postController from "./post.controller";
-import { requireAuth } from "../auth/auth.middleware";
+import * as postController from "./post.controller.js";
+import { requireAuth } from "../auth/auth.middleware.js";
 
 const postRouter: Router = Router();
 
