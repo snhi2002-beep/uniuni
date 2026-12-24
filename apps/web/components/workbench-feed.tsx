@@ -486,20 +486,7 @@ export function WorkbenchFeed() {
                 </button>
               </div>
             </form>
-          ) : (
-            <section className="box composer signed-out-composer">
-              <div className="row">
-                <Avatar value="Guest" />
-                <div>
-                  <b>Share an update with your community</b>
-                  <p className="soft">Sign in to publish a post.</p>
-                </div>
-              </div>
-              <div className="composer-foot">
-                <a className="primary" href="/api/login">Sign in</a>
-              </div>
-            </section>
-          )}
+          ) : null}
 
           {status === "unavailable" ? (
             <div className="box feed-error" role="alert">
