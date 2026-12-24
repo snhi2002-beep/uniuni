@@ -1,0 +1,29 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum PostType {
+  FOUND
+  LOST
+}
+
+model Post {
+  id        Int                @id @default(autoincrement())
+  userId    String
+  content   String
+  postType  PostType
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model Message {
+  id        Int                @id @default(autoincrement())
+  senderName String
+  senderId  String
+  receiverId String
+  text  String
+  createdAt DateTime           @default(now()) @onCreate(now())
+}

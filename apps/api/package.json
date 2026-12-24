@@ -1,0 +1,59 @@
+{
+  "name": "api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "dev": "tsx watch src/server.ts",
+    "lint": "tsc --noEmit -p tsconfig.json && eslint \"src/**/*.ts\" --max-warnings 0",
+    "start": "node dist/server.js",
+    "test": "jest --detectOpenHandles",
+    "contract:emit": "prisma contract emit"
+  },
+  "jest": {
+    "preset": "@repo/jest-presets/node"
+  },
+  "dependencies": {
+    "@prisma/orm-family-sql": "8.0.0-rc.29",
+    "@prisma/orm-framework": "8.0.0-rc.29",
+    "@prisma/orm-postgres": "8.0.0-rc.29",
+    "@prisma/orm-target-postgres": "8.0.0-rc.29",
+    "@prisma/orm-toolchain": "8.0.0-rc.29",
+    "@repo/logger": "workspace:*",
+    "@thunderid/express": "^1.28.1",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/pg": "^8.23.1",
+    "body-parser": "2.3.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "5.2.1",
+    "helmet": "^9.0.0",
+    "morgan": "1.12.0",
+    "pg": "^8.23.1",
+    "temporal-polyfill": "^1.0.9"
+  },
+  "devDependencies": {
+    "@jest/globals": "30.5.1",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/jest-presets": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/body-parser": "1.19.6",
+    "@types/cors": "2.8.19",
+    "@types/express": "5.0.6",
+    "@types/morgan": "1.9.10",
+    "@types/node": "22.20.2",
+    "@types/supertest": "7.2.1",
+    "esbuild": "0.28.2",
+    "esbuild-register": "3.6.0",
+    "eslint": "10.10.0",
+    "jest": "30.5.1",
+    "nodemon": "3.1.14",
+    "prisma": "8.0.0-rc.45",
+    "supertest": "7.2.2",
+    "tsx": "^4.23.16",
+    "typescript": "7.0.2"
+  }
+}

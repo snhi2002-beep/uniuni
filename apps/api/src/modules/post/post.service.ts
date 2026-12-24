@@ -1,0 +1,88 @@
+
+import * as postRepository from "./post.repository";
+
+
+type PostType = "FOUND" | "LOST";
+
+type CreatePostInput = {
+  content: string;
+  postType: PostType;
+  userId: string
+};
+
+
+export class PostServiceError extends Error {
+  constructor(
+    message: string,
+    public readonly statusCode: number,
+  ) {
+    super(message);
+    this.name = "PostServiceError";
+  }
+}
+
+
+export const createPost = async (data: CreatePostInput, userId: string) => {
+  const content = data.content?.trim();
+
+  if (!content) {
+    throw new PostServiceError(
+      "Post content is required",
+      400,
+    );
+  }
+
+  if (!["FOUND", "LOST"].includes(data.postType)) {
+    throw new PostServiceError(
+      "Invalid post type",
+      400,
+    );
+  }
+
+  return postRepository.createPost({
+    content,
+    postType: data.postType,
+    userId
+  });
+};
+
+
+export const getAllPosts = async () => {
+  return postRepository.findAllPosts();
+};
+
+
+export const getPostById = async (id: number) => {
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new PostServiceError("Invalid post ID", 400);
+  }
+
+  const post = await postRepository.findPostById(id);
+
+  if (!post) {
+    throw new PostServiceError("Post not found", 404);
+  }
+
+  return post;
+};
+
+
+export const removePost = async (postId: number, userId: string) => {
+  if (!Number.isInteger(postId) || postId <= 0) {
+    throw new PostServiceError("Invalid post ID", 400);
+  }
+  const post = await postRepository.findPostById(postId);
+
+  if(post?.userId !== userId){
+    throw new PostServiceError("Unauthorized", 401);
+  }
+
+  const deletedPost = await postRepository.deletePost(postId);
+
+  if (!deletedPost) {
+    throw new PostServiceError("Post not found", 404);
+  }
+
+  return deletedPost;
+};
+
