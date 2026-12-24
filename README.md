@@ -48,7 +48,21 @@ pnpm --filter web dev
 
 Open http://localhost:5000. The API listens on port 3000 by default.
 
-Make sure the Prisma contract and database migrations in `apps/api` have been applied to the PostgreSQL database before starting the app. See [apps/api/prisma-8.md](apps/api/prisma-8.md).
+Before starting the app, check the database's existing migration state. From the repository root, set `DATABASE_URL` in your shell or `apps/api/.env`, then run:
+
+```bash
+pnpm --filter api exec prisma migration status --db "$DATABASE_URL"
+pnpm --filter api exec prisma db migrate --dry-run --db "$DATABASE_URL"
+```
+
+Apply the migrations only after reviewing the status and preview:
+
+```bash
+pnpm --filter api exec prisma db migrate --db "$DATABASE_URL"
+pnpm --filter api exec prisma db verify --db "$DATABASE_URL"
+```
+
+**Do not run migrations blindly on a non-empty database with no Prisma contract signature.** Back up the database and follow the Prisma 8 database-adoption / `db sign` procedure for the migration state it already matches. See [apps/api/prisma-8.md](apps/api/prisma-8.md) for the safe process.
 
 ## Docker Compose
 
