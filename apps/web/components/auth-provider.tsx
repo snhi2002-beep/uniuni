@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ApiError, getCurrentSession } from "@/lib/api";
+import { ApiError, getCurrentSession, setApiAccessToken } from "@/lib/api";
 import type { ThunderIdUser } from "@/lib/types";
 
 export type AuthStatus =
@@ -35,10 +35,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshSession = useCallback(async () => {
     try {
       const session = await getCurrentSession();
+      setApiAccessToken(session.accessToken);
       setUser(session.user);
       setAccessToken(session.accessToken);
       setStatus("authenticated");
     } catch (error) {
+      setApiAccessToken(null);
       setUser(null);
       setAccessToken(null);
       setStatus(
