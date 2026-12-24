@@ -67,7 +67,7 @@ export function MessagesPage() {
   const [inboxError, setInboxError] = useState<string | null>(null);
   const [threadError, setThreadError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastTimer = useRef<number | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const authenticated = status === "authenticated";
