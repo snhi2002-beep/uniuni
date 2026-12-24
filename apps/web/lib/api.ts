@@ -1,5 +1,30 @@
 import type { ApiEnvelope, Message, Post, ThunderIdUser } from "@/lib/types";
 
+let currentAccessToken: string | null = null;
+
+export function setApiAccessToken(token: string | null): void {
+  currentAccessToken = token;
+}
+
+function readJwtSubject(token: string): string | null {
+  const encodedPayload = token.split(".")[1];
+  if (!encodedPayload) return null;
+
+  try {
+    const base64 = encodedPayload.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const payload = JSON.parse(new TextDecoder().decode(bytes)) as {
+      sub?: unknown;
+    };
+
+    return typeof payload.sub === "string" ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number) {
     super(message);
@@ -20,8 +45,9 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const headers = new Headers();
 
-  if (options.token) {
-    headers.set("Authorization", `Bearer ${options.token}`);
+  const token = options.token === undefined ? currentAccessToken : options.token;
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
   }
   if (options.body !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -73,18 +99,22 @@ export async function getCurrentSession(): Promise<{
   accessToken: string;
 }> {
   const response = await apiRequest<
-    ApiEnvelope<ThunderIdUser> & {
+    ApiEnvelope<Omit<ThunderIdUser, "sub"> & { sub?: string }> & {
       auth?: { accessToken?: string | null };
     }
-  >("/config");
+  >("/config", { token: null });
 
   const accessToken = response.auth?.accessToken;
+  const subject = response.data?.sub || (accessToken ? readJwtSubject(accessToken) : null);
 
-  if (!response.data?.sub || !accessToken) {
+  if (!response.data || !subject || !accessToken) {
     throw new ApiError("Your session is not active. Please sign in.", 401);
   }
 
-  return { user: response.data, accessToken };
+  return {
+    user: { ...response.data, sub: subject },
+    accessToken,
+  };
 }
 
 export async function getPosts(signal?: AbortSignal): Promise<Post[]> {
