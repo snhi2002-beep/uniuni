@@ -288,7 +288,7 @@ export function MessagesPage() {
         </div>
       </header>
 
-      <main className={`messages-layout ${activeUserId ? "has-active-conversation" : "has-inbox"}`}>
+      <main className={`messages-layout ${authenticated ? (activeUserId ? "has-active-conversation" : "has-inbox") : ""}`}>
         {status === "loading" ? (
           <section className="box messages-signed-out" role="status">
             <Avatar value="UniUni" size="large" />
