@@ -9,7 +9,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ApiError, getCurrentSession, setApiAccessToken } from "@/lib/api";
+import {
+  ApiError,
+  getCurrentSession,
+  setApiAccessToken,
+  setApiTokenRefreshHandler,
+} from "@/lib/api";
 import type { ThunderIdUser } from "@/lib/types";
 
 export type AuthStatus =
@@ -22,7 +27,7 @@ type AuthContextValue = {
   status: AuthStatus;
   user: ThunderIdUser | null;
   accessToken: string | null;
-  refreshSession: () => Promise<void>;
+  refreshSession: () => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -32,13 +37,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<ThunderIdUser | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
 
-  const refreshSession = useCallback(async () => {
+  const refreshSession = useCallback(async (): Promise<string | null> => {
     try {
       const session = await getCurrentSession();
       setApiAccessToken(session.accessToken);
       setUser(session.user);
       setAccessToken(session.accessToken);
       setStatus("authenticated");
+      return session.accessToken;
     } catch (error) {
       setApiAccessToken(null);
       setUser(null);
@@ -48,8 +54,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ? "anonymous"
           : "unavailable",
       );
+      return null;
     }
   }, []);
+
+  useEffect(() => {
+    setApiTokenRefreshHandler(refreshSession);
+    return () => setApiTokenRefreshHandler(null);
+  }, [refreshSession]);
 
   useEffect(() => {
     void refreshSession();
