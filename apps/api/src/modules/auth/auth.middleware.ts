@@ -3,7 +3,7 @@ import { configs } from "../../configs/dotenv.config.js";
 
 export const requireAuth: RequestHandler = async (req, res, next) => {
   const authorization = req.headers.authorization ?? "";
-  const match = authorization.match(/^Bearer\\s+(\\S+)$/i);
+  const match = authorization.match(/^Bearer\s+(\S+)$/i);
   const token = match?.[1];
 
   if (!token) {
