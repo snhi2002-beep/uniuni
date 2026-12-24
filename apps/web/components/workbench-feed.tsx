@@ -10,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 import {
+  ApiError,
   apiRequest,
   displayName,
   formatRelativeTime,
@@ -774,31 +775,33 @@ export function WorkbenchFeed() {
   }
 
   function resharePost(post: Post) {
-    updateInteraction(post.id, (current) => {
-      if (current.reshared) return current;
-      return {
-        ...current,
-        reshared: true,
-        shareCount: current.shareCount + 1,
-      };
-    });
+    const key = String(post.id);
+    const existingInteraction = localState.interactions[key] ?? emptyInteraction();
 
-    setLocalState((current) => {
-      if (current.interactions[String(post.id)]?.reshared) {
-        return current;
-      }
-      return {
-        ...current,
-        reshares: [
-          {
-            id: newId("reshare"),
-            postId: post.id,
-            createdAt: new Date().toISOString(),
-          },
-          ...current.reshares,
-        ],
-      };
-    });
+    if (existingInteraction.reshared) {
+      notify("You already reshared this post");
+      return;
+    }
+
+    setLocalState((current) => ({
+      ...current,
+      interactions: {
+        ...current.interactions,
+        [key]: {
+          ...(current.interactions[key] ?? emptyInteraction()),
+          reshared: true,
+          shareCount: (current.interactions[key] ?? emptyInteraction()).shareCount + 1,
+        },
+      },
+      reshares: [
+        {
+          id: newId("reshare"),
+          postId: post.id,
+          createdAt: new Date().toISOString(),
+        },
+        ...current.reshares,
+      ],
+    }));
 
     notify("Reshared to your feed on this device");
   }
@@ -835,7 +838,7 @@ export function WorkbenchFeed() {
     } catch (error) {
       if (error instanceof Error) {
         notify(error.message);
-        if ("status" in error && error.status === 401) {
+        if (error instanceof ApiError && error.status === 401) {
           await refreshSession();
         }
       } else {
