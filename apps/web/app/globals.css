@@ -1135,13 +1135,18 @@ svg {
 
 @media (max-width: 760px) {
   .messages-layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 8px max(10px, env(safe-area-inset-bottom));
+  }
+
+  .messages-layout.has-inbox,
+  .messages-layout.has-active-conversation {
+    height: calc(100vh - 60px);
     height: calc(100dvh - 60px);
     min-height: 0;
-    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
     overflow: hidden;
-    padding: 10px 8px max(10px, env(safe-area-inset-bottom));
   }
 
   .messages-layout .conversation-pane {
