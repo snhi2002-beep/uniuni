@@ -2,6 +2,9 @@ import type { RequestHandler } from "express";
 import { configs } from "../../configs/dotenv.config.js";
 
 export const requireAuth: RequestHandler = async (req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  res.vary("Authorization");
+
   const authorization = req.headers.authorization ?? "";
   const match = authorization.match(/^Bearer\s+(\S+)$/i);
   const token = match?.[1];
@@ -51,26 +54,34 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
     return;
   }
 
-  try {
-    const userInfo: unknown = await response.json();
-    if (
-      typeof userInfo !== "object" ||
-      userInfo === null ||
-      !("sub" in userInfo) ||
-      typeof userInfo.sub !== "string" ||
-      !userInfo.sub.trim()
-    ) {
-      res.status(502).json({
-        success: false,
-        error: "invalid_identity_response",
-        message: "ThunderID returned an invalid user identity.",
-      });
-      return;
-    }
+  let userInfo: unknown;
 
-    req.thunderIDUserInfo = userInfo as Express.Request["thunderIDUserInfo"];
-    next();
-  } catch (error) {
-    next(error);
+  try {
+    userInfo = await response.json();
+  } catch {
+    res.status(502).json({
+      success: false,
+      error: "invalid_identity_response",
+      message: "ThunderID returned an unreadable user identity.",
+    });
+    return;
   }
+
+  if (
+    typeof userInfo !== "object" ||
+    userInfo === null ||
+    !("sub" in userInfo) ||
+    typeof userInfo.sub !== "string" ||
+    !userInfo.sub.trim()
+  ) {
+    res.status(502).json({
+      success: false,
+      error: "invalid_identity_response",
+      message: "ThunderID returned an invalid user identity.",
+    });
+    return;
+  }
+
+  req.thunderIDUserInfo = userInfo as Express.Request["thunderIDUserInfo"];
+  next();
 };
