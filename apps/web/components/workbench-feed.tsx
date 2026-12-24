@@ -230,8 +230,12 @@ export function WorkbenchFeed() {
   useEffect(() => {
     setLocalState(safeReadFeedState());
     setLocalStateReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (status === "loading") return;
     void loadPosts();
-  }, [loadPosts]);
+  }, [loadPosts, status]);
 
   useEffect(() => {
     if (!localStateReady) return;
