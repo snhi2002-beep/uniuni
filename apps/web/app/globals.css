@@ -275,6 +275,14 @@ svg {
 .post-heading { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .post-heading h3 { font-size: 17px; color: var(--ink); }
 .post-heading p { margin-top: 2px; }
+.post-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 5px;
+}
+.post-meta-row p { margin-top: 0; }
 .post-header-actions {
   display: flex;
   align-items: center;
@@ -310,8 +318,8 @@ svg {
   letter-spacing: .7px;
   font-weight: 700;
 }
-.post-type-found { color: var(--green); background: #eaf4ee; }
-.post-type-lost { color: var(--red); background: #faece8; }
+.post-type-found { color: #fff; background: var(--green); }
+.post-type-lost { color: #fff; background: var(--red); }
 .post-detail-link {
   display: inline-flex;
   align-items: center;
