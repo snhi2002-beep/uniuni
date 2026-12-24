@@ -3,11 +3,6 @@ import { HttpError } from "../../errors/http-error.js";
 
 type PostType = "FOUND" | "LOST";
 
-type CreatePostInput = {
-  content?: unknown;
-  postType?: unknown;
-};
-
 export class PostServiceError extends HttpError {
   constructor(message: string, statusCode: number) {
     super(statusCode, message);
@@ -15,9 +10,14 @@ export class PostServiceError extends HttpError {
   }
 }
 
-export const createPost = async (data: CreatePostInput, userId: string) => {
+export const createPost = async (data: unknown, userId: string) => {
+  if (typeof data !== "object" || data === null || Array.isArray(data)) {
+    throw new PostServiceError("Request body must be a JSON object", 400);
+  }
+
+  const input = data as Record<string, unknown>;
   const content =
-    typeof data?.content === "string" ? data.content.trim() : "";
+    typeof input.content === "string" ? input.content.trim() : "";
 
   if (!content) {
     throw new PostServiceError("Post content is required", 400);
@@ -30,17 +30,17 @@ export const createPost = async (data: CreatePostInput, userId: string) => {
     );
   }
 
-  if (data.postType !== "FOUND" && data.postType !== "LOST") {
+  if (input.postType !== "FOUND" && input.postType !== "LOST") {
     throw new PostServiceError("Post type must be FOUND or LOST", 400);
   }
 
-  if (!userId?.trim()) {
+  if (typeof userId !== "string" || !userId.trim()) {
     throw new PostServiceError("Authenticated user ID is missing", 401);
   }
 
   return postRepository.createPost({
     content,
-    postType: data.postType as PostType,
+    postType: input.postType,
     userId,
   });
 };
