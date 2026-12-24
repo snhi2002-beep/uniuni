@@ -36,7 +36,7 @@ jobs:
       - name: Lint and typecheck
         run: pnpm lint
 
-      - name: Run API unit tests
+      - name: Run workspace unit tests
         run: pnpm test
 
       - name: Build workspace
