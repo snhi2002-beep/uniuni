@@ -37,7 +37,7 @@ jobs:
         run: pnpm lint
 
       - name: Run API unit tests
-        run: pnpm --filter api test --runInBand
+        run: pnpm test
 
       - name: Build workspace
         run: pnpm build
