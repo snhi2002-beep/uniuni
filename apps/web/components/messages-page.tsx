@@ -112,11 +112,13 @@ export function MessagesPage() {
   }, []);
 
   useEffect(() => {
+    if (status === "loading") return;
     if (!authenticated || !accessToken) {
       setLoadingInbox(false);
       return;
     }
 
+    setLoadingInbox(true);
     let cancelled = false;
     const refresh = async () => {
       try {
@@ -144,7 +146,7 @@ export function MessagesPage() {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [authenticated, accessToken, refreshSession]);
+  }, [status, authenticated, accessToken, refreshSession]);
 
   useEffect(() => {
     if (!accessToken || !activeUserId) {
@@ -287,7 +289,25 @@ export function MessagesPage() {
       </header>
 
       <main className="messages-layout">
-        {!authenticated ? (
+        {status === "loading" ? (
+          <section className="box messages-signed-out" role="status">
+            <Avatar value="UniUni" size="large" />
+            <h1>Checking your session…</h1>
+            <p className="soft">Connecting to your UniUni account.</p>
+          </section>
+        ) : status === "unavailable" ? (
+          <section className="box messages-signed-out" role="alert">
+            <Avatar value="UniUni" size="large" />
+            <h1>Cannot connect to UniUni</h1>
+            <p className="soft">
+              We could not validate your session. Check the API connection and try again.
+            </p>
+            <button className="primary" type="button" onClick={() => void refreshSession()}>
+              <Icon name="refresh" size={16} />
+              Try again
+            </button>
+          </section>
+        ) : !authenticated ? (
           <section className="box messages-signed-out">
             <Avatar value="Guest" size="large" />
             <h1>Sign in to view your messages</h1>
