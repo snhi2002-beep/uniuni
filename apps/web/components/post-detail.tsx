@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { apiRequest, formatRelativeTime, shortId } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
+import { ProfileMenu } from "@/components/profile-menu";
 import { Avatar, Icon } from "@/components/ui";
 import type { ApiEnvelope, Post } from "@/lib/types";
 
@@ -62,11 +63,8 @@ export function PostDetail() {
                 <Icon name="message" size={18} />
                 <span>Messages</span>
               </Link>
-            ) : (
-              <a className="auth-action sign-in-action" href="/api/login">
-                Sign in
-              </a>
-            )}
+            ) : null}
+            <ProfileMenu user={status === "authenticated" ? user : null} />
           </nav>
         </div>
       </header>
