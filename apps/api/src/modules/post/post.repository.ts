@@ -1,5 +1,5 @@
 
-import { db } from "../../prisma/db";
+import { db } from "../../prisma/db.js";
 
 type CreatePostInput = {
   content: string;
