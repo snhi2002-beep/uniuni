@@ -108,6 +108,7 @@ svg {
 }
 .find input:focus { background: var(--white); border-color: var(--navy); }
 
+.bar > .header-actions { margin-left: auto; }
 .header-actions {
   display: flex;
   align-items: center;
