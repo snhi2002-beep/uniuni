@@ -86,12 +86,10 @@ function PostTypeBadge({ type }: { type: PostType }) {
 function PostCard({
   item,
   viewerId,
-  viewerName,
   onDeletePost,
 }: {
   item: FeedItem;
   viewerId: string | null;
-  viewerName: string;
   onDeletePost: (post: Post) => void;
 }) {
   const ownsPost = Boolean(viewerId && item.post.userId === viewerId);
@@ -460,7 +458,6 @@ export function WorkbenchFeed() {
                   key={item.key}
                   item={item}
                   viewerId={viewerId}
-                  viewerName={viewerName}
                   onDeletePost={(post) => void deletePost(post)}
                 />
               ))
