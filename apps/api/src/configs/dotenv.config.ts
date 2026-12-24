@@ -20,7 +20,7 @@ try {
 
 export const configs = {
   app_port: appPort,
-  base_url: (process.env.THUNDERID_BASE_URL ?? "https://localhost:8090").replace(/\\/$/, ""),
+  base_url: (process.env.THUNDERID_BASE_URL ?? "https://localhost:8090").replace(/\/$/, ""),
   frontend_url: frontendOrigin,
   cors_origins: (process.env.CORS_ORIGINS ?? frontendOrigin)
     .split(",")
