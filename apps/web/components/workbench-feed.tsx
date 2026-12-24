@@ -95,7 +95,33 @@ function PostCard({
   onDeletePost: (post: Post) => void;
 }) {
   const ownsPost = Boolean(viewerId && item.post.userId === viewerId);
-  const authorName = ownsPost ? viewerName : `Member ${shortId(item.post.userId)}`;
+  const authorName = ownsPost ? "You" : `Member ${shortId(item.post.userId)}`;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !menuRef.current?.contains(event.target)
+      ) {
+        setMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   return (
     <article className="box post">
@@ -103,7 +129,6 @@ function PostCard({
         <Avatar value={authorName} />
         <div className="post-heading">
           <h3>{authorName}</h3>
-          {ownsPost ? <p className="soft">Your post</p> : null}
           <div className="post-meta-row">
             <p className="soft">{formatRelativeTime(item.createdAt)}</p>
             <PostTypeBadge type={item.post.postType} />
@@ -121,15 +146,34 @@ function PostCard({
             </Link>
           ) : null}
           {ownsPost ? (
-            <button
-              className="icon-btn"
-              type="button"
-              aria-label="Delete post"
-              title="Delete post"
-              onClick={() => onDeletePost(item.post)}
-            >
-              <Icon name="more" size={18} />
-            </button>
+            <div className="post-menu-wrap" ref={menuRef}>
+              <button
+                className="icon-btn"
+                type="button"
+                aria-label="Post options"
+                title="Post options"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                <Icon name="more" size={18} />
+              </button>
+              {menuOpen ? (
+                <div className="menu post-action-menu" role="menu">
+                  <button
+                    className="menu-item danger"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onDeletePost(item.post);
+                    }}
+                  >
+                    Delete post
+                  </button>
+                </div>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </header>
@@ -321,7 +365,7 @@ export function WorkbenchFeed() {
       notify("Sign in to delete a post");
       return;
     }
-    if (!window.confirm("Delete this post permanently?")) return;
+    if (!window.confirm("Are you sure you want to delete this post? This action cannot be undone.")) return;
 
     try {
       await apiRequest<ApiEnvelope<Post>>(`/post/${post.id}`, {
