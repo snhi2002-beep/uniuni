@@ -13,7 +13,10 @@
     "contract:emit": "prisma contract emit"
   },
   "jest": {
-    "preset": "@repo/jest-presets/node"
+    "preset": "@repo/jest-presets/node",
+    "moduleNameMapper": {
+      "^(\\.{1,2}/.*)\\.js$": "$1"
+    }
   },
   "dependencies": {
     "@prisma/orm-family-sql": "8.0.0-rc.29",
