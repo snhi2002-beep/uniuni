@@ -11,7 +11,7 @@ WORKDIR /app
 RUN corepack prepare pnpm@12.4.2 --activate
 
 COPY . .
-RUN pnpm install --no-frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 # Resolve API requests through the Docker network at runtime/build time.
 ARG API_INTERNAL_URL=http://api:3000
