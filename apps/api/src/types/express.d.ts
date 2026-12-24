@@ -1,10 +1,9 @@
-import type { ThunderIDClient, ThunderIDExpressClient, User } from "@thunderid/express";
-import { UserResponse } from "./user";
+import type { UserResponse } from "./user.js";
 
 declare global {
   namespace Express {
     interface Request {
-      thunderIDAuth?: ThunderIDExpressClient;
+      thunderIDAuth?: import("@thunderid/express").ThunderIDExpressClient;
       thunderIDUserInfo: UserResponse;
     }
   }
