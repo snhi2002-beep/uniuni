@@ -51,7 +51,7 @@ function PostCard({
   onDeletePost: (post: Post) => void;
 }) {
   const ownsPost = Boolean(viewerId && item.post.userId === viewerId);
-  const authorName = ownsPost ? "You" : `Member ${shortId(item.post.userId)}`;
+  const authorName = ownsPost ? "You" : item.post.author?.name || `Member ${shortId(item.post.userId)}`;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
