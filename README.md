@@ -98,12 +98,15 @@ Protected routes validate the Bearer token with ThunderID's `/oauth2/userinfo` e
 
 ## Database
 
-The existing PostgreSQL contract contains:
+The PostgreSQL database contains:
 
-- `Post`: author ID, content, FOUND/LOST type, creation and update timestamps.
-- `Message`: sender ID/name, receiver ID, message text and creation timestamp.
+- `User`: ThunderID subject ID (primary key), display name, email, profile picture, preferred username, and timestamps.
+- `Post`: author ID, content, FOUND/LOST type, creation and update timestamps. `Post.userId` references `User.id`.
+- `Message`: sender ID/name, receiver ID, message text and creation timestamp. Both message user IDs reference `User.id`.
 
-No additional table is required for the current persistent features. User identity is managed by ThunderID; the API stores its subject identifier rather than maintaining a second password/user store.
+ThunderID remains the identity and authentication provider. On `GET /config`, the API retrieves the verified ThunderID user profile and upserts it into `User`; protected post and message requests also synchronize the current profile. The ThunderID `sub` is used as the stable local user ID.
+
+At API startup, an idempotent database bootstrap creates the `User` table, backfills IDs already used by posts/messages, and adds the foreign keys. This preserves existing post and message rows. A recipient who has not signed in to UniUni yet receives a placeholder user row when someone messages them; their real ThunderID profile replaces it on their next sign-in.
 
 ## Current limitations
 
