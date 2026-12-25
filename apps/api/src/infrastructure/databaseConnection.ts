@@ -65,13 +65,18 @@ export async function initializeUserStorage(): Promise<void> {
 
     // Existing message senders already have a display name on each message.
     await client.query(`
-      INSERT INTO public."User" ("id", "name")
+      INSERT INTO public."User" AS existing_user ("id", "name")
       SELECT DISTINCT
         "senderId",
         COALESCE(NULLIF(BTRIM("senderName"), ''), 'UniUni member')
       FROM public."Message"
       WHERE "senderId" IS NOT NULL
-      ON CONFLICT ("id") DO NOTHING
+      ON CONFLICT ("id") DO UPDATE SET
+        "name" = CASE
+          WHEN existing_user."name" = 'UniUni member'
+            THEN EXCLUDED."name"
+          ELSE existing_user."name"
+        END
     `);
 
     // A recipient may not have signed in to UniUni yet. Keep a placeholder
