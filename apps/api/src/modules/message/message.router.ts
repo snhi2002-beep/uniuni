@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../auth/auth.middleware.js";
+import { syncAuthenticatedUser } from "../user/user.middleware.js";
 import {
   sendMessage,
   getMyMessages,
@@ -7,7 +8,7 @@ import {
 
 const messageRouter: Router = Router();
 
-messageRouter.use(requireAuth);
+messageRouter.use(requireAuth, syncAuthenticatedUser);
 
 messageRouter.post("/send", sendMessage);
 messageRouter.get("/", getMyMessages);
