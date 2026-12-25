@@ -119,8 +119,8 @@ export async function initializeUserStorage(): Promise<void> {
           FOREIGN KEY ("receiverId") REFERENCES public."User" ("id")
           ON UPDATE CASCADE ON DELETE RESTRICT;
         END IF;
-      END
-      $$
+      END;
+      $;
     `);
 
     await client.query("COMMIT");
