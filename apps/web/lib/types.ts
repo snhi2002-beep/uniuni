@@ -20,6 +20,12 @@ export interface ThunderIdUser {
   picture?: string | null;
 }
 
+export interface PostAuthor {
+  id: string;
+  name: string;
+  picture: string | null;
+}
+
 export interface Post {
   id: number;
   userId: string;
@@ -27,6 +33,7 @@ export interface Post {
   postType: PostType;
   createdAt: string;
   updatedAt: string;
+  author?: PostAuthor | null;
 }
 
 export interface Message {
