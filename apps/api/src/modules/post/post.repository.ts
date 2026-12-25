@@ -20,7 +20,14 @@ async function attachAuthors<T extends PostWithUserId>(
   posts: T[],
 ): Promise<Array<T & { author: { id: string; name: string; picture: string | null } | null }>> {
   const users = await findUsersByIds(posts.map((post) => post.userId));
-  const usersById = new Map(users.map((user) => [user.id, user]));
+  const usersById = new Map<
+    string,
+    { id: string; name: string; picture: string | null }
+  >();
+
+  for (const user of users) {
+    usersById.set(user.id, user);
+  }
 
   return posts.map((post) => ({
     ...post,
