@@ -50,13 +50,21 @@ router.get(
 
       // Resolve the verified subject and profile from ThunderID rather than
       // trusting client-supplied identity details.
-      const identityResponse = await fetch(
-        `${configs.base_url}/oauth2/userinfo`,
-        {
-          headers: { Authorization: `Bearer ${accessToken}` },
-          signal: AbortSignal.timeout(8000),
-        },
-      );
+      let identityResponse: Response;
+      try {
+        identityResponse = await fetch(
+          `${configs.base_url}/oauth2/userinfo`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+      } catch {
+        throw new HttpError(
+          502,
+          "ThunderID could not retrieve your profile. Please try again.",
+        );
+      }
 
       if (!identityResponse.ok) {
         throw new HttpError(
@@ -65,7 +73,15 @@ router.get(
         );
       }
 
-      const identity = (await identityResponse.json()) as ThunderIdProfile;
+      let identity: ThunderIdProfile;
+      try {
+        identity = (await identityResponse.json()) as ThunderIdProfile;
+      } catch {
+        throw new HttpError(
+          502,
+          "ThunderID returned an unreadable user identity.",
+        );
+      }
 
       if (typeof identity.sub !== "string" || !identity.sub.trim()) {
         throw new HttpError(
@@ -84,14 +100,7 @@ router.get(
       });
     } catch (error) {
       console.error("ThunderID session lookup or user sync failed:", error);
-      next(
-        error instanceof HttpError
-          ? error
-          : new HttpError(
-              502,
-              "ThunderID could not retrieve your session. Please try again.",
-            ),
-      );
+      next(error);
     }
   },
 );
