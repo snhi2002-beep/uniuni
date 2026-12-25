@@ -1,7 +1,7 @@
 import {
   Router,
   type RequestHandler,
-  type Response,
+  type Response as ExpressResponse,
 } from "express";
 import {
   handleSignIn,
@@ -10,6 +10,11 @@ import {
 } from "@thunderid/express";
 import { getSession } from "../../util/sessionHandler.js";
 import { HttpError } from "../../errors/http-error.js";
+import {
+  type ThunderIdProfile,
+  upsertUser,
+} from "../user/user.repository.js";
+import { configs } from "../../configs/dotenv.config.js";
 
 const router: Router = Router();
 
@@ -25,7 +30,7 @@ router.get("/logout", handleSignOut());
 router.get(
   "/config",
   preventSessionCaching,
-  protect((res: Response) =>
+  protect((res: ExpressResponse) =>
     res.status(401).json({
       success: false,
       message: "You are not signed in.",
@@ -43,6 +48,50 @@ router.get(
         return;
       }
 
+      // Resolve the verified subject and profile from ThunderID rather than
+      // trusting client-supplied identity details.
+      let identityResponse: Response;
+      try {
+        identityResponse = await fetch(
+          `${configs.base_url}/oauth2/userinfo`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+      } catch {
+        throw new HttpError(
+          502,
+          "ThunderID could not retrieve your profile. Please try again.",
+        );
+      }
+
+      if (!identityResponse.ok) {
+        throw new HttpError(
+          502,
+          "ThunderID could not retrieve your profile. Please try again.",
+        );
+      }
+
+      let identity: ThunderIdProfile;
+      try {
+        identity = (await identityResponse.json()) as ThunderIdProfile;
+      } catch {
+        throw new HttpError(
+          502,
+          "ThunderID returned an unreadable user identity.",
+        );
+      }
+
+      if (typeof identity.sub !== "string" || !identity.sub.trim()) {
+        throw new HttpError(
+          502,
+          "ThunderID returned an invalid user identity.",
+        );
+      }
+
+      await upsertUser(identity);
+
       res.status(200).json({
         success: true,
         message: "Authenticated successfully",
@@ -50,13 +99,8 @@ router.get(
         auth: { accessToken },
       });
     } catch (error) {
-      console.error("ThunderID session lookup failed:", error);
-      next(
-        new HttpError(
-          502,
-          "ThunderID could not retrieve your session. Please try again.",
-        ),
-      );
+      console.error("ThunderID session lookup or user sync failed:", error);
+      next(error);
     }
   },
 );

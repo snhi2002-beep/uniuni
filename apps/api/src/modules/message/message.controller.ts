@@ -4,6 +4,10 @@ import {
   validateUserId,
   validateMessageText,
 } from "./message.validation.js";
+import {
+  ensureUserExists,
+  getProfileDisplayName,
+} from "../user/user.repository.js";
 
 export const sendMessage: RequestHandler = async (req, res, next) => {
   try {
@@ -30,24 +34,19 @@ export const sendMessage: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    const profile = req.thunderIDUserInfo as typeof req.thunderIDUserInfo & {
-      displayName?: string;
-      given_name?: string;
-      family_name?: string;
-      name?: string;
-    };
-    const senderName =
-      [profile.given_name, profile.family_name]
-        .filter((part): part is string => Boolean(part?.trim()))
-        .join(" ") ||
-      profile.displayName?.trim() ||
-      profile.name?.trim() ||
-      "UniUni member";
+    const senderName = getProfileDisplayName(req.thunderIDUserInfo);
+
+    const normalizedReceiverId = receiverId.trim();
+
+    // A recipient can receive a message before their first UniUni visit.
+    // Their placeholder profile is replaced with their ThunderID profile
+    // when they next sign in.
+    await ensureUserExists(normalizedReceiverId);
 
     const message = await sendMessageToUser({
       senderName,
       senderId: req.thunderIDUserInfo.sub,
-      receiverId: receiverId.trim(),
+      receiverId: normalizedReceiverId,
       text: text.trim(),
     });
 
