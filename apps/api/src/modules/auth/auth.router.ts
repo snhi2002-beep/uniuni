@@ -1,7 +1,7 @@
 import {
   Router,
   type RequestHandler,
-  type Response,
+  type Response as ExpressResponse,
 } from "express";
 import {
   handleSignIn,
@@ -30,7 +30,7 @@ router.get("/logout", handleSignOut());
 router.get(
   "/config",
   preventSessionCaching,
-  protect((res: Response) =>
+  protect((res: ExpressResponse) =>
     res.status(401).json({
       success: false,
       message: "You are not signed in.",
