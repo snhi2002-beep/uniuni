@@ -120,7 +120,7 @@ export async function initializeUserStorage(): Promise<void> {
           ON UPDATE CASCADE ON DELETE RESTRICT;
         END IF;
       END;
-      $;
+      $$;
     `);
 
     await client.query("COMMIT");
