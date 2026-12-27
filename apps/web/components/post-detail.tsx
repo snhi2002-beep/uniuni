@@ -82,7 +82,7 @@ export function PostDetail() {
               <Icon name="arrow-left" size={18} />
               <span>Back to feed</span>
             </Link>
-            <ProfileMenu user={isOwnPost ? post?.user ?? null : null} />
+            <ProfileMenu />
           </nav>
         </div>
       </header>

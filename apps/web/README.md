@@ -42,6 +42,7 @@ Open http://localhost:5000.
 |---|---|---|
 | Start Google sign-in | `GET /oauth/google` | Public redirect |
 | Google OAuth callback | `GET /oauth/google/callback` | OAuth provider callback |
+| Read the signed-in user | `GET /auth/config` | Express session |
 | Read feed | `GET /post/` | Public |
 | Read a post | `GET /post/:id` | Public |
 | Create a post | `POST /post/` | Express session |
@@ -59,9 +60,9 @@ The feed response includes `post.user` with `id`, `name`, and `picture`, plus `p
 
 ## Current API boundaries
 
-The current Express app mounts `/oauth` and `/post`. Message router source files exist, but `/message` is not mounted in `apps/api/src/app.ts`; the frontend therefore shows an unavailable state rather than sending requests to a missing route.
+The frontend checks `GET /auth/config` when the app loads. The route requires the Express session and returns the current database user, including the profile fields used by the header avatar. A `401` response means the visitor is signed out. The session cookie is HttpOnly, so the frontend relies on this endpoint instead of trying to read the cookie or trusting a browser-storage identity hint.
 
-The API does not expose a current-session/profile endpoint or a logout endpoint. Since the session cookie is HttpOnly, the frontend cannot inspect the signed-in user directly. After a post is successfully created, its returned `userId` is remembered in the current browser tab as a display hint for own-post controls. This is not an authentication mechanism: the API continues to validate the session and post ownership on protected requests. A fresh tab may not know which older posts belong to the active account.
+The current Express app mounts `/auth`, `/oauth`, and `/post`. Message router source files exist, but `/message` is not mounted in `apps/api/src/app.ts`; the frontend therefore shows an unavailable state rather than sending requests to a missing route. The API still does not expose a logout endpoint.
 
 ## Azure image visibility
 

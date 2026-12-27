@@ -25,7 +25,7 @@ const ALLOWED_IMAGE_TYPES = new Set([
 
 export function CreatePostPage() {
   const router = useRouter();
-  const { rememberViewerId } = useAuth();
+  const { user, status, refreshSession } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [content, setContent] = useState("");
   const [postType, setPostType] = useState<PostType>("FOUND");
@@ -108,21 +108,19 @@ export function CreatePostPage() {
     formData.append("image", imageFile);
 
     try {
-      const response = await apiRequest<ApiEnvelope<Post>>("/post/", {
+      await apiRequest<ApiEnvelope<Post>>("/post/", {
         method: "POST",
         body: formData,
       });
 
-      // The create response contains userId. Remember it only as a tab-scoped
-      // display hint; the backend still checks the session and post ownership.
-      rememberViewerId(response.data.userId);
       router.push("/");
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 401) {
         setNeedsSignIn(true);
         setError(
-          "The API did not find an active Google sign-in session. Sign in, then retry publishing.",
+          "Your Google sign-in session expired. Sign in again, then retry publishing.",
         );
+        void refreshSession();
       } else {
         setError(
           requestError instanceof Error
@@ -148,13 +146,43 @@ export function CreatePostPage() {
               <Icon name="arrow-left" size={18} />
               <span>Back to feed</span>
             </Link>
-            <ProfileMenu user={null} />
+            <ProfileMenu />
           </nav>
         </div>
       </header>
 
       <main className="create-post-layout">
-        <section className="box create-post-card">
+        {status === "checking" ? (
+          <section className="box create-post-state">
+            <p>Checking your Google sign-in session…</p>
+          </section>
+        ) : status === "unauthenticated" ? (
+          <section className="box create-post-signin">
+            <span className="create-post-signin-mark" aria-hidden="true">U</span>
+            <h2 className="serif">Sign in to create a post</h2>
+            <p className="soft">
+              Use your Google account to publish a lost or found listing on UniUni.
+            </p>
+            <a className="primary" href="/api/oauth/google">
+              Sign in with Google
+            </a>
+          </section>
+        ) : status === "error" ? (
+          <section className="box create-post-signin">
+            <h2 className="serif">Could not verify your session</h2>
+            <p className="soft">
+              We could not reach the authentication service. Check your connection and try again.
+            </p>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => void refreshSession()}
+            >
+              Retry session check
+            </button>
+          </section>
+        ) : (
+          <section className="box create-post-card">
           <Link className="create-post-back" href="/">
             <Icon name="arrow-left" size={17} />
             Back to home feed
@@ -174,11 +202,14 @@ export function CreatePostPage() {
             onSubmit={(event) => void submitPost(event)}
           >
             <div className="create-post-author">
-              <Avatar value="UniUni community" />
+              <Avatar
+                value={user?.name || "UniUni member"}
+                imageUrl={user?.picture}
+              />
               <div>
-                <b>UniUni community</b>
+                <b>{user?.name || "UniUni member"}</b>
                 <span className="soft">
-                  Your post will be published using your Google sign-in session.
+                  {user?.email || "Signed in with Google"}
                 </span>
               </div>
             </div>
@@ -289,8 +320,6 @@ export function CreatePostPage() {
                   <a
                     className="primary"
                     href="/api/oauth/google"
-                    target="_blank"
-                    rel="noopener noreferrer"
                   >
                     Sign in with Google
                   </a>
@@ -298,7 +327,8 @@ export function CreatePostPage() {
               </div>
             ) : null}
           </form>
-        </section>
+          </section>
+        )}
       </main>
     </>
   );

@@ -19,7 +19,7 @@ export function MessagesPage() {
               <Icon name="arrow-left" size={18} />
               <span>Back to feed</span>
             </Link>
-            <ProfileMenu user={null} />
+            <ProfileMenu />
           </nav>
         </div>
       </header>

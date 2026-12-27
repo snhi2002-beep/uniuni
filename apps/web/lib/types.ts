@@ -12,6 +12,10 @@ export interface PostAuthor {
   picture: string | null;
 }
 
+export interface AuthUser extends PostAuthor {
+  email: string | null;
+}
+
 export interface Post {
   id: number;
   userId: string;
