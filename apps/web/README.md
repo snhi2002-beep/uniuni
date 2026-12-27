@@ -43,6 +43,7 @@ Open http://localhost:5000.
 | Start Google sign-in | `GET /oauth/google` | Public redirect |
 | Google OAuth callback | `GET /oauth/google/callback` | OAuth provider callback |
 | Read the signed-in user | `GET /auth/config` | Express session |
+| Sign out | `POST /auth/logout` | Destroys the current session |
 | Read feed | `GET /post/` | Public |
 | Read a post | `GET /post/:id` | Public |
 | Create a post | `POST /post/` | Express session |
@@ -62,7 +63,7 @@ The feed response includes `post.user` with `id`, `name`, and `picture`, plus `p
 
 The frontend checks `GET /auth/config` when the app loads. The route requires the Express session and returns the current database user, including the profile fields used by the header avatar. A `401` response means the visitor is signed out. The session cookie is HttpOnly, so the frontend relies on this endpoint instead of trying to read the cookie or trusting a browser-storage identity hint.
 
-The current Express app mounts `/auth`, `/oauth`, and `/post`. Message router source files exist, but `/message` is not mounted in `apps/api/src/app.ts`; the frontend therefore shows an unavailable state rather than sending requests to a missing route. The API still does not expose a logout endpoint.
+The current Express app mounts `/auth`, `/oauth`, and `/post`. The profile avatar menu signs out through `POST /auth/logout`, which destroys the Express session and clears its cookie. Message router source files exist, but `/message` is not mounted in `apps/api/src/app.ts`; the frontend therefore shows an unavailable state rather than sending requests to a missing route.
 
 ## Azure image visibility
 
