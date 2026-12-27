@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AuthProvider } from "@/components/auth-provider";
 import "./globals.css";
 import "./integration.css";
+import "./feed-loading.css";
 
 export const metadata: Metadata = {
   title: "UniUni | Lost & Found",

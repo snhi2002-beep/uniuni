@@ -27,6 +27,8 @@ type FeedItem = {
   createdAt: string;
 };
 
+const FEED_PAGE_SIZE = 10;
+
 function PostTypeBadge({ type }: { type: PostType }) {
   return (
     <span className={`post-type post-type-${type.toLowerCase()}`}>
@@ -147,14 +149,43 @@ function PostCard({
   );
 }
 
+function FeedSkeletonCard() {
+  return (
+    <article className="box feed-skeleton" aria-hidden="true">
+      <div className="feed-skeleton-header">
+        <span className="feed-skeleton-shimmer feed-skeleton-avatar" />
+        <div className="feed-skeleton-heading">
+          <span className="feed-skeleton-shimmer feed-skeleton-title" />
+          <span className="feed-skeleton-shimmer feed-skeleton-meta" />
+        </div>
+      </div>
+      <div className="feed-skeleton-content">
+        <span className="feed-skeleton-shimmer feed-skeleton-text" />
+        <span className="feed-skeleton-shimmer feed-skeleton-text" />
+        <span className="feed-skeleton-shimmer feed-skeleton-text feed-skeleton-text-short" />
+      </div>
+      <span className="feed-skeleton-shimmer feed-skeleton-image" />
+      <div className="feed-skeleton-footer">
+        <span className="feed-skeleton-shimmer feed-skeleton-detail" />
+      </div>
+    </article>
+  );
+}
+
 export function WorkbenchFeed() {
   const { user, viewerId, status } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [feedError, setFeedError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const toastTimer = useRef<number | null>(null);
+  const loadingMoreRef = useRef(false);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const notify = useCallback((message: string) => {
     setToastMessage(message);
@@ -167,9 +198,16 @@ export function WorkbenchFeed() {
   const loadPosts = useCallback(async () => {
     setLoading(true);
     setFeedError(null);
+    setLoadMoreError(null);
+    setPage(1);
+    setHasMore(true);
+    setLoadingMore(false);
+    loadingMoreRef.current = false;
 
     try {
-      setPosts(await getPosts());
+      const result = await getPosts(1, FEED_PAGE_SIZE);
+      setPosts(result.posts);
+      setHasMore(result.hasMore);
     } catch (error) {
       setFeedError(
         error instanceof Error ? error.message : "Could not load posts.",
@@ -179,9 +217,74 @@ export function WorkbenchFeed() {
     }
   }, []);
 
+  const loadMorePosts = useCallback(async () => {
+    if (loading || !hasMore || loadingMoreRef.current) return;
+
+    const nextPage = page + 1;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    setLoadMoreError(null);
+
+    try {
+      const result = await getPosts(nextPage, FEED_PAGE_SIZE);
+
+      setPosts((current) => {
+        const existingIds = new Set(current.map((post) => post.id));
+        const newPosts = result.posts.filter(
+          (post) => !existingIds.has(post.id),
+        );
+        return [...current, ...newPosts];
+      });
+      setPage(nextPage);
+      setHasMore(result.hasMore);
+    } catch (error) {
+      setLoadMoreError(
+        error instanceof Error ? error.message : "Could not load more posts.",
+      );
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [hasMore, loading, page]);
+
   useEffect(() => {
     void loadPosts();
   }, [loadPosts]);
+
+  useEffect(() => {
+    if (
+      loading ||
+      loadingMore ||
+      !hasMore ||
+      feedError ||
+      loadMoreError ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      return;
+    }
+
+    const target = loadMoreRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void loadMorePosts();
+        }
+      },
+      { rootMargin: "480px 0px" },
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [
+    feedError,
+    hasMore,
+    loadMoreError,
+    loadMorePosts,
+    loading,
+    loadingMore,
+  ]);
 
   useEffect(
     () => () => {
@@ -360,18 +463,55 @@ export function WorkbenchFeed() {
             </div>
           ) : null}
 
-          <div className="feed-list">
+          <div className="feed-list" aria-busy={loading || loadingMore}>
             {loading ? (
-              <div className="box feed-state">Loading the latest posts…</div>
+              <>
+                <span className="feed-loading-label" role="status">
+                  Loading the latest posts…
+                </span>
+                {Array.from({ length: 3 }, (_, index) => (
+                  <FeedSkeletonCard key={`initial-skeleton-${index}`} />
+                ))}
+              </>
             ) : feedItems.length > 0 ? (
-              feedItems.map((item) => (
-                <PostCard
-                  key={item.key}
-                  item={item}
-                  viewerId={viewerId}
-                  onDeletePost={(post) => void deletePost(post)}
-                />
-              ))
+              <>
+                {feedItems.map((item) => (
+                  <PostCard
+                    key={item.key}
+                    item={item}
+                    viewerId={viewerId}
+                    onDeletePost={(post) => void deletePost(post)}
+                  />
+                ))}
+
+                {loadingMore ? <FeedSkeletonCard /> : null}
+
+                {loadMoreError ? (
+                  <div className="box feed-load-more-error" role="alert">
+                    <p>{loadMoreError}</p>
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() => void loadMorePosts()}
+                    >
+                      <Icon name="refresh" size={16} />
+                      Try loading more
+                    </button>
+                  </div>
+                ) : null}
+
+                {hasMore && !loadingMore && !loadMoreError ? (
+                  <div
+                    ref={loadMoreRef}
+                    className="feed-load-more-sentinel"
+                    aria-hidden="true"
+                  />
+                ) : null}
+
+                {!hasMore ? (
+                  <p className="feed-end-note">You’re all caught up.</p>
+                ) : null}
+              </>
             ) : (
               <div className="box empty-state" id="empty">
                 <h2 className="serif">No posts yet</h2>

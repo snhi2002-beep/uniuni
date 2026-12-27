@@ -87,9 +87,37 @@ export async function apiRequest<T>(
   return payload as T;
 }
 
-export async function getPosts(signal?: AbortSignal): Promise<Post[]> {
-  const response = await apiRequest<ApiEnvelope<Post[]>>("/post/", { signal });
-  return Array.isArray(response.data) ? response.data : [];
+type PaginatedPostsEnvelope = ApiEnvelope<Post[]> & {
+  pagination?: {
+    page: number;
+    limit: number;
+    hasMore: boolean;
+  };
+};
+
+export interface FeedPostsPage {
+  posts: Post[];
+  hasMore: boolean;
+}
+
+export async function getPosts(
+  page = 1,
+  limit = 10,
+  signal?: AbortSignal,
+): Promise<FeedPostsPage> {
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  const response = await apiRequest<PaginatedPostsEnvelope>(
+    `/post/?${query.toString()}`,
+    { signal },
+  );
+
+  return {
+    posts: Array.isArray(response.data) ? response.data : [],
+    hasMore: response.pagination?.hasMore ?? false,
+  };
 }
 
 export async function getPostById(
