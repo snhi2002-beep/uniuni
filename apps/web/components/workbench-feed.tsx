@@ -46,7 +46,7 @@ function PostCard({
   const ownsPost = Boolean(viewerId && item.post.userId === viewerId);
   const authorName = ownsPost
     ? "You"
-    : item.post.user?.name || "UniUni member";
+    : item.post.user?.name || `Member ${shortId(item.post.userId)}`;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
