@@ -144,6 +144,11 @@ svg {
   padding: 0 13px;
   color: var(--navy);
 }
+.auth-session-retry {
+  font-family: inherit;
+  background: transparent;
+  cursor: pointer;
+}
 
 .layout {
   max-width: 1128px;
