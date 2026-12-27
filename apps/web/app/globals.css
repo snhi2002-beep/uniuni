@@ -1064,7 +1064,7 @@ svg {
 .profile-menu-logout svg { width: 17px; height: 17px; }
 
 
-/* Own-post options menu */
+/* Post options menu */
 .post-menu-wrap {
   position: relative;
   display: inline-flex;
@@ -1078,6 +1078,10 @@ svg {
 .post-action-menu .menu-item {
   width: 100%;
   display: block;
+}
+.post-action-menu .menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 
