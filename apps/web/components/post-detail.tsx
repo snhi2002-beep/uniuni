@@ -119,8 +119,9 @@ export function PostDetail() {
               >
                 {post.postType}
               </span>
-              <span className="soft">Post #{post.id}</span>
             </div>
+
+            <p className="text">{post.content}</p>
 
             {post.imageUrl ? (
               <PostImage
@@ -128,8 +129,6 @@ export function PostDetail() {
                 alt={`${post.postType.toLowerCase()} item`}
               />
             ) : null}
-
-            <p className="text">{post.content}</p>
 
             {!isOwnPost ? (
               <div className="post-detail-note">
