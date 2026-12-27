@@ -11,21 +11,14 @@ import {
 import {
   ApiError,
   apiRequest,
-  displayName,
   formatRelativeTime,
-  getAllMessages,
   getPosts,
   shortId,
 } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
 import { ProfileMenu } from "@/components/profile-menu";
-import { Avatar, Icon, Toast } from "@/components/ui";
-import type {
-  ApiEnvelope,
-  Message,
-  Post,
-  PostType,
-} from "@/lib/types";
+import { Avatar, Icon, PostImage, Toast } from "@/components/ui";
+import type { ApiEnvelope, Post, PostType } from "@/lib/types";
 
 type FeedItem = {
   key: string;
@@ -53,7 +46,7 @@ function PostCard({
   const ownsPost = Boolean(viewerId && item.post.userId === viewerId);
   const authorName = ownsPost
     ? "You"
-    : item.post.author?.name || `Member ${shortId(item.post.userId)}`;
+    : item.post.user?.name || `Member ${shortId(item.post.userId)}`;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -75,6 +68,7 @@ function PostCard({
 
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
+
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
@@ -84,7 +78,7 @@ function PostCard({
   return (
     <article className="box post">
       <header>
-        <Avatar value={authorName} />
+        <Avatar value={authorName} imageUrl={item.post.user?.picture} />
         <div className="post-heading">
           <h3>{authorName}</h3>
           <div className="post-meta-row">
@@ -92,18 +86,9 @@ function PostCard({
             <PostTypeBadge type={item.post.postType} />
           </div>
         </div>
-        <div className="post-header-actions">
-          {item.post.userId !== viewerId ? (
-            <Link
-              className="post-message-link"
-              href={`/messages?with=${encodeURIComponent(item.post.userId)}`}
-              title="Message this member"
-            >
-              <Icon name="message" size={17} />
-              <span>Message</span>
-            </Link>
-          ) : null}
-          {ownsPost ? (
+
+        {ownsPost ? (
+          <div className="post-header-actions">
             <div className="post-menu-wrap" ref={menuRef}>
               <button
                 className="icon-btn"
@@ -116,6 +101,7 @@ function PostCard({
               >
                 <Icon name="more" size={18} />
               </button>
+
               {menuOpen ? (
                 <div className="menu post-action-menu" role="menu">
                   <button
@@ -132,89 +118,77 @@ function PostCard({
                 </div>
               ) : null}
             </div>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </header>
 
+      <div className="post-type-row">
+        <span className={`post-type post-type-${item.post.postType.toLowerCase()}`}>
+          {item.post.postType}
+        </span>
+        <span className="soft">Post #{item.post.id}</span>
+      </div>
+
+      {item.post.imageUrl ? (
+        <PostImage
+          src={item.post.imageUrl}
+          alt={`${item.post.postType.toLowerCase()} item posted by ${authorName}`}
+        />
+      ) : null}
+
       <p className="text">{item.post.content}</p>
+
+      <div className="post-card-footer">
+        <Link className="post-detail-link" href={`/posts/${item.post.id}`}>
+          View details
+          <Icon name="external" size={14} />
+        </Link>
+      </div>
     </article>
   );
 }
 
 export function WorkbenchFeed() {
-  const { status, user, accessToken, refreshSession } = useAuth();
+  const { viewerId } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [feedError, setFeedError] = useState<string | null>(null);
-  const [messageCount, setMessageCount] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
 
-  const authenticated = status === "authenticated";
-  const viewerId = user?.sub ?? null;
-  const viewerName = displayName(user);
-
   const notify = useCallback((message: string) => {
     setToastMessage(message);
+
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToastMessage(null), 2200);
+
+    toastTimer.current = window.setTimeout(() => setToastMessage(null), 2600);
   }, []);
 
   const loadPosts = useCallback(async () => {
     setLoading(true);
     setFeedError(null);
+
     try {
       setPosts(await getPosts());
     } catch (error) {
-      setFeedError(error instanceof Error ? error.message : "Could not load posts.");
+      setFeedError(
+        error instanceof Error ? error.message : "Could not load posts.",
+      );
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (status === "loading") return;
     void loadPosts();
-  }, [loadPosts, status]);
+  }, [loadPosts]);
 
-  useEffect(() => {
-    if (!accessToken || !viewerId) {
-      setMessageCount(0);
-      return;
-    }
-
-    let cancelled = false;
-
-    const refreshMessageCount = async () => {
-      try {
-        const messages: Message[] = await getAllMessages(accessToken);
-        if (cancelled) return;
-
-        const conversations = new Set<string>();
-        for (const message of messages) {
-          const otherId =
-            message.senderId === viewerId ? message.receiverId : message.senderId;
-          if (otherId) conversations.add(otherId);
-        }
-        setMessageCount(conversations.size);
-      } catch (error) {
-        if (!cancelled) {
-          setMessageCount(0);
-          if (error instanceof ApiError && error.status === 401) {
-            await refreshSession();
-          }
-        }
-      }
-    };
-
-    void refreshMessageCount();
-    const interval = window.setInterval(() => void refreshMessageCount(), 15000);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-    };
-  }, [accessToken, viewerId, refreshSession]);
+  useEffect(
+    () => () => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    },
+    [],
+  );
 
   const feedItems = useMemo<FeedItem[]>(
     () =>
@@ -226,33 +200,53 @@ export function WorkbenchFeed() {
         }))
         .sort(
           (left, right) =>
-            new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+            new Date(right.createdAt).getTime() -
+            new Date(left.createdAt).getTime(),
         ),
     [posts],
   );
 
   const ownPosts = posts.filter((post) => post.userId === viewerId);
+  const viewerProfile =
+    posts.find((post) => post.userId === viewerId)?.user ?? null;
+  const viewerName = viewerProfile?.name || "Your UniUni profile";
   const foundPosts = posts.filter((post) => post.postType === "FOUND").length;
   const lostPosts = posts.filter((post) => post.postType === "LOST").length;
 
   async function deletePost(post: Post) {
-    if (!accessToken) {
-      notify("Sign in to delete a post");
+    if (!viewerId || post.userId !== viewerId) {
+      notify("This browser tab cannot verify that this is your post.");
       return;
     }
-    if (!window.confirm("Are you sure you want to delete this post? This action cannot be undone.")) return;
+
+    if (
+      !window.confirm(
+        "Are you sure you want to delete this post? This action cannot be undone.",
+      )
+    ) {
+      return;
+    }
 
     try {
       await apiRequest<ApiEnvelope<Post>>(`/post/${post.id}`, {
         method: "DELETE",
-        token: accessToken,
       });
-      setPosts((current) => current.filter((item) => item.id !== post.id));
-      notify("Post deleted");
+
+      setPosts((current) =>
+        current.filter((item) => item.id !== post.id),
+      );
+      notify("Post deleted.");
     } catch (error) {
-      notify(error instanceof Error ? error.message : "Could not delete this post.");
       if (error instanceof ApiError && error.status === 401) {
-        await refreshSession();
+        notify(
+          "The API rejected this deletion. Your session may have expired or this post may not belong to the active account.",
+        );
+      } else {
+        notify(
+          error instanceof Error
+            ? error.message
+            : "Could not delete this post.",
+        );
       }
     }
   }
@@ -261,22 +255,13 @@ export function WorkbenchFeed() {
     <>
       <header className="top">
         <div className="bar">
-          <Link className="logo serif" href="/" aria-label="Workbench home">
-            <b>W</b>
-            <span>Workbench</span>
+          <Link className="logo serif" href="/" aria-label="UniUni home">
+            <b>U</b>
+            <span>UniUni</span>
           </Link>
 
           <nav className="header-actions" aria-label="Main navigation">
-            {authenticated ? (
-              <Link className="inbox-link" href="/messages">
-                <Icon name="message" size={18} />
-                <span>Messages</span>
-                {messageCount > 0 ? (
-                  <b className="inbox-count">{messageCount}</b>
-                ) : null}
-              </Link>
-            ) : null}
-            <ProfileMenu user={authenticated ? user : null} />
+            <ProfileMenu user={viewerProfile} />
           </nav>
         </div>
       </header>
@@ -286,45 +271,73 @@ export function WorkbenchFeed() {
           <section className="box profile-box">
             <div className="cover" />
             <div className="me">
-              <Avatar value={viewerName} size="large" />
-              <h2>{viewerName}</h2>
+              <Avatar
+                value={viewerName}
+                size="large"
+                imageUrl={viewerProfile?.picture}
+              />
+              <h2>{viewerId ? viewerName : "Welcome to UniUni"}</h2>
               <p className="soft">
-                {user?.email ?? (authenticated ? "UniUni member" : "Sign in to join the community")}
+                {viewerId
+                  ? "Your author profile from this browser tab"
+                  : "A community space for lost and found items"}
               </p>
             </div>
+
             <div className="stats">
-              <div><span>Your posts</span><b>{ownPosts.length}</b></div>
-              <div><span>Found listings</span><b>{foundPosts}</b></div>
-              <div><span>Lost listings</span><b>{lostPosts}</b></div>
+              <div>
+                <span>Your posts</span>
+                <b>{ownPosts.length}</b>
+              </div>
+              <div>
+                <span>Found listings</span>
+                <b>{foundPosts}</b>
+              </div>
+              <div>
+                <span>Lost listings</span>
+                <b>{lostPosts}</b>
+              </div>
             </div>
           </section>
 
-          {!authenticated ? (
+          {!viewerId ? (
             <section className="box sign-in-card">
-              <b>Join the conversation</b>
+              <b>Have something to share?</b>
               <p className="soft">
-                Sign in to share an update and connect with other members.
+                Sign in with Google to publish a lost or found listing.
               </p>
-              <a className="primary sign-in-button" href="/api/login">Sign in</a>
+              <a className="primary sign-in-button" href="/api/oauth/google">
+                Sign in with Google
+              </a>
             </section>
           ) : null}
         </aside>
 
         <main className="feed-column">
-          {status === "unavailable" ? (
-            <div className="box feed-error" role="alert">
-              <p>Cannot reach the API. Check that the backend is running and API_INTERNAL_URL is correct.</p>
-              <button className="text-button" type="button" onClick={() => void refreshSession()}>
-                <Icon name="refresh" size={16} /> Check connection
-              </button>
+          <section className="box feed-welcome">
+            <div>
+              <span className="create-post-kicker">UNIUNI COMMUNITY</span>
+              <h1 className="serif">Lost something? Found something?</h1>
+              <p className="soft">
+                Share a listing and help reconnect people with their belongings.
+              </p>
             </div>
-          ) : null}
+            <Link className="primary" href="/create-post">
+              <Icon name="plus" size={17} />
+              Create post
+            </Link>
+          </section>
 
           {feedError ? (
             <div className="box feed-error" role="alert">
               <p>{feedError}</p>
-              <button className="text-button" type="button" onClick={() => void loadPosts()}>
-                <Icon name="refresh" size={16} /> Try again
+              <button
+                className="text-button"
+                type="button"
+                onClick={() => void loadPosts()}
+              >
+                <Icon name="refresh" size={16} />
+                Try again
               </button>
             </div>
           ) : null}
@@ -342,15 +355,18 @@ export function WorkbenchFeed() {
                 />
               ))
             ) : (
-              <p className="box soft empty-state" id="empty">
-                No posts have been published yet.
-              </p>
+              <div className="box empty-state" id="empty">
+                <h2 className="serif">No posts yet</h2>
+                <p className="soft">
+                  Be the first to share a lost or found item with the community.
+                </p>
+                <Link className="primary" href="/create-post">
+                  Create the first post
+                </Link>
+              </div>
             )}
           </div>
-
         </main>
-
-
       </div>
 
       <Link className="create-post-fab" href="/create-post" aria-label="Add post">

@@ -1,4 +1,7 @@
-import type { CSSProperties, ReactNode } from "react";
+"use client";
+
+import Image from "next/image";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { initials } from "@/lib/api";
 
 export type IconName =
@@ -103,23 +106,80 @@ const avatarColors = [
 
 function colorFor(value: string): string {
   let hash = 0;
+
   for (let index = 0; index < value.length; index += 1) {
     hash = (hash * 31 + value.charCodeAt(index)) | 0;
   }
+
   return avatarColors[Math.abs(hash) % avatarColors.length] ?? "#14263f";
 }
 
 export function Avatar({
   value,
   size = "normal",
+  imageUrl,
 }: {
   value: string;
   size?: "small" | "normal" | "large";
+  imageUrl?: string | null;
 }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const dimensions = size === "small" ? 32 : size === "large" ? 76 : 48;
   const style = { "--c": colorFor(value) } as CSSProperties;
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [imageUrl]);
+
   return (
     <div className={`avatar avatar-${size}`} style={style} aria-hidden="true">
-      {initials(value)}
+      {imageUrl && !imageFailed ? (
+        <Image
+          src={imageUrl}
+          alt=""
+          width={dimensions}
+          height={dimensions}
+          unoptimized
+          className="avatar-photo"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        initials(value)
+      )}
+    </div>
+  );
+}
+
+/**
+ * Image URLs are returned by the existing API. If Azure blocks anonymous
+ * reads, show a useful fallback instead of leaving a broken image icon.
+ */
+export function PostImage({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (failed) {
+    return (
+      <div className="post-image-fallback" role="img" aria-label={alt}>
+        Image unavailable. The Azure storage URL may not allow public reads.
+      </div>
+    );
+  }
+
+  return (
+    <div className="post-image-wrap">
+      <Image
+        src={src}
+        alt={alt}
+        width={1200}
+        height={900}
+        unoptimized
+        className="post-image"
+        onError={() => setFailed(true)}
+      />
     </div>
   );
 }

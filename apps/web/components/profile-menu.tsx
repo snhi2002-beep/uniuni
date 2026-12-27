@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { displayName } from "@/lib/api";
-import { Avatar, Icon } from "@/components/ui";
-import type { ThunderIdUser } from "@/lib/types";
+import { Avatar } from "@/components/ui";
+import type { PostAuthor } from "@/lib/types";
 
-export function ProfileMenu({ user }: { user: ThunderIdUser | null }) {
+export function ProfileMenu({ user }: { user: PostAuthor | null }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const name = displayName(user);
@@ -37,8 +37,8 @@ export function ProfileMenu({ user }: { user: ThunderIdUser | null }) {
 
   if (!user) {
     return (
-      <a className="auth-action sign-in-action" href="/api/login">
-        Sign in
+      <a className="auth-action sign-in-action" href="/api/oauth/google">
+        Sign in with Google
       </a>
     );
   }
@@ -48,29 +48,24 @@ export function ProfileMenu({ user }: { user: ThunderIdUser | null }) {
       <button
         className="profile-avatar-trigger"
         type="button"
-        aria-label="Open profile menu"
-        aria-haspopup="menu"
+        aria-label="Show profile details"
+        aria-haspopup="true"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <Avatar value={name} size="small" />
+        <Avatar value={name} size="small" imageUrl={user.picture} />
         <span className="profile-avatar-caret" aria-hidden="true" />
       </button>
 
       {open ? (
-        <div className="profile-menu" role="menu">
+        <div className="profile-menu">
           <div className="profile-menu-summary">
-            <Avatar value={name} size="normal" />
+            <Avatar value={name} size="normal" imageUrl={user.picture} />
             <div>
               <b>{name}</b>
-              {user.email ? <span>{user.email}</span> : null}
+              <span>Profile details from your UniUni post.</span>
             </div>
           </div>
-          <div className="profile-menu-divider" />
-          <a className="profile-menu-logout" href="/api/logout" role="menuitem">
-            <Icon name="logout" size={17} />
-            <span>Log out</span>
-          </a>
         </div>
       ) : null}
     </div>

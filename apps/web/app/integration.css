@@ -1,0 +1,251 @@
+/* API-aligned frontend additions. Base theme and layout remain in globals.css. */
+
+.avatar {
+  overflow: hidden;
+}
+
+.avatar-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-image-wrap {
+  padding: 10px 16px 0;
+}
+
+.post-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 620px;
+  object-fit: contain;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: #f8f9fa;
+}
+
+.post-image-fallback {
+  margin: 10px 16px 0;
+  padding: 22px 16px;
+  border: 1px dashed var(--rule);
+  border-radius: 9px;
+  color: var(--soft);
+  background: var(--page);
+  font-size: 13px;
+  text-align: center;
+}
+
+.post-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 16px 14px;
+}
+
+.create-post-image-field {
+  display: grid;
+  gap: 10px;
+}
+
+.create-post-image-heading {
+  display: grid;
+  gap: 4px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.create-post-image-heading .soft {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.create-post-upload-control {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  color: var(--navy);
+  background: var(--white);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.create-post-upload-control:hover {
+  border-color: var(--navy);
+  background: var(--page);
+}
+
+.create-post-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.create-post-upload-control:focus-within {
+  outline: 2px solid rgba(20, 38, 63, 0.18);
+  outline-offset: 2px;
+}
+
+.create-post-file-help {
+  font-size: 12px;
+}
+
+.create-post-preview {
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: var(--page);
+}
+
+.create-post-preview img {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+}
+
+.create-post-preview-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.create-post-preview-caption span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.create-post-feedback {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.create-post-feedback .primary {
+  min-height: 40px;
+}
+
+.feed-welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 18px;
+}
+
+.feed-welcome h1 {
+  margin-top: 4px;
+  color: var(--navy);
+  font-size: 23px;
+}
+
+.feed-welcome p {
+  margin-top: 5px;
+  font-size: 13px;
+}
+
+.feed-welcome .primary {
+  flex: none;
+}
+
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  padding: 28px;
+}
+
+.empty-state h2 {
+  color: var(--navy);
+  font-size: 23px;
+}
+
+.empty-state .primary {
+  margin-top: 6px;
+}
+
+.post-detail-note {
+  margin: 0 16px 16px;
+  padding: 12px 14px;
+  border-radius: 7px;
+  background: var(--page);
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.messages-unavailable-layout {
+  display: grid;
+  min-height: calc(100vh - 60px);
+  place-items: center;
+  padding: 28px 16px 48px;
+}
+
+.messages-unavailable {
+  display: grid;
+  width: min(560px, 100%);
+  justify-items: center;
+  gap: 14px;
+  padding: clamp(24px, 5vw, 42px);
+  text-align: center;
+}
+
+.messages-unavailable h1 {
+  color: var(--navy);
+  font-size: 29px;
+}
+
+.messages-unavailable .soft {
+  max-width: 440px;
+  line-height: 1.6;
+}
+
+.messages-unavailable .text-button {
+  margin-top: 4px;
+}
+
+@media (max-width: 600px) {
+  .feed-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .feed-welcome .primary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .post-image-wrap {
+    padding-inline: 12px;
+  }
+
+  .post-image-fallback {
+    margin-inline: 12px;
+  }
+
+  .create-post-preview-caption {
+    align-items: flex-start;
+  }
+
+  .messages-unavailable h1 {
+    font-size: 24px;
+  }
+}
