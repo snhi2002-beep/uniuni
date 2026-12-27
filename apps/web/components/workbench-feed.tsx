@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
 } from "react";
 import {
   ApiError,
@@ -147,11 +148,12 @@ function PostCard({
 }
 
 export function WorkbenchFeed() {
-  const { viewerId } = useAuth();
+  const { user, viewerId, status } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [feedError, setFeedError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const toastTimer = useRef<number | null>(null);
 
   const notify = useCallback((message: string) => {
@@ -188,6 +190,17 @@ export function WorkbenchFeed() {
     [],
   );
 
+  useEffect(() => {
+    if (!loginPromptOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setLoginPromptOpen(false);
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [loginPromptOpen]);
+
   const feedItems = useMemo<FeedItem[]>(
     () =>
       posts
@@ -205,11 +218,24 @@ export function WorkbenchFeed() {
   );
 
   const ownPosts = posts.filter((post) => post.userId === viewerId);
-  const viewerProfile =
-    posts.find((post) => post.userId === viewerId)?.user ?? null;
-  const viewerName = viewerProfile?.name || "Your UniUni profile";
+  const viewerProfile = user;
+  const viewerName = user?.name || "Your UniUni profile";
   const foundPosts = posts.filter((post) => post.postType === "FOUND").length;
   const lostPosts = posts.filter((post) => post.postType === "LOST").length;
+
+  function handleCreatePostClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (status === "authenticated") return;
+
+    event.preventDefault();
+
+    if (status === "unauthenticated") {
+      setLoginPromptOpen(true);
+    } else if (status === "error") {
+      notify("Unable to verify your Google sign-in session. Use Retry session in the header and try again.");
+    } else {
+      notify("Checking your sign-in session. Please try again in a moment.");
+    }
+  }
 
   async function deletePost(post: Post) {
     if (!viewerId || post.userId !== viewerId) {
@@ -259,7 +285,7 @@ export function WorkbenchFeed() {
           </Link>
 
           <nav className="header-actions" aria-label="Main navigation">
-            <ProfileMenu user={viewerProfile} />
+            <ProfileMenu />
           </nav>
         </div>
       </header>
@@ -274,11 +300,19 @@ export function WorkbenchFeed() {
                 size="large"
                 imageUrl={viewerProfile?.picture}
               />
-              <h2>{viewerId ? viewerName : "Welcome to UniUni"}</h2>
+              <h2>
+                {user
+                  ? viewerName
+                  : status === "checking"
+                    ? "Checking your account"
+                    : "Welcome to UniUni"}
+              </h2>
               <p className="soft">
-                {viewerId
-                  ? "Your author profile from this browser tab"
-                  : "A community space for lost and found items"}
+                {user
+                  ? "Your verified UniUni account"
+                  : status === "error"
+                    ? "We could not verify your sign-in session"
+                    : "A community space for lost and found items"}
               </p>
             </div>
 
@@ -298,7 +332,7 @@ export function WorkbenchFeed() {
             </div>
           </section>
 
-          {!viewerId ? (
+          {status === "unauthenticated" ? (
             <section className="box sign-in-card">
               <b>Have something to share?</b>
               <p className="soft">
@@ -344,7 +378,11 @@ export function WorkbenchFeed() {
                 <p className="soft">
                   Be the first to share a lost or found item with the community.
                 </p>
-                <Link className="primary" href="/create-post">
+                <Link
+                  className="primary"
+                  href="/create-post"
+                  onClick={handleCreatePostClick}
+                >
                   Create the first post
                 </Link>
               </div>
@@ -353,10 +391,62 @@ export function WorkbenchFeed() {
         </main>
       </div>
 
-      <Link className="create-post-fab" href="/create-post" aria-label="Add post">
+      <Link
+        className="create-post-fab"
+        href="/create-post"
+        aria-label="Add post"
+        onClick={handleCreatePostClick}
+      >
         <Icon name="plus" size={23} />
         <span>Add Post</span>
       </Link>
+
+      {loginPromptOpen ? (
+        <div
+          className="auth-prompt-backdrop"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setLoginPromptOpen(false);
+            }
+          }}
+        >
+          <section
+            className="box auth-prompt"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-prompt-title"
+            aria-describedby="auth-prompt-description"
+          >
+            <button
+              className="auth-prompt-close"
+              type="button"
+              aria-label="Close sign-in message"
+              onClick={() => setLoginPromptOpen(false)}
+              autoFocus
+            >
+              ×
+            </button>
+            <span className="create-post-kicker">UNIUNI ACCOUNT</span>
+            <h2 id="auth-prompt-title" className="serif">
+              Sign in to create a post
+            </h2>
+            <p id="auth-prompt-description" className="soft">
+              Log in with your Google account to share a lost or found item with the community.
+            </p>
+            <a className="primary auth-prompt-login" href="/api/oauth/google">
+              Sign in with Google
+            </a>
+            <button
+              className="text-button auth-prompt-cancel"
+              type="button"
+              onClick={() => setLoginPromptOpen(false)}
+            >
+              Maybe later
+            </button>
+          </section>
+        </div>
+      ) : null}
 
       {toastMessage ? <Toast>{toastMessage}</Toast> : null}
     </>
