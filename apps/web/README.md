@@ -1,22 +1,21 @@
-# UniUni Workbench frontend
+# UniUni frontend
 
-The Next.js App Router frontend provides the UniUni lost-and-found feed, post creation, post detail views, and direct messaging. It communicates with the existing Express API through a same-origin `/api/*` rewrite so the ThunderID session cookie stays on the frontend origin.
+The Next.js App Router frontend provides the public lost-and-found feed, post details, and image-backed post creation. It communicates with the Express API through the same-origin `/api/*` rewrite configured in `next.config.ts`.
 
 ## Local development
 
 Requirements: Node.js 24.21 or newer and pnpm 12.4.2.
 
-1. Configure the API by copying `apps/api/.env.example` to `apps/api/.env`. Set the PostgreSQL connection string and ThunderID client credentials.
-2. Keep `FRONTEND_URL=http://localhost:5000` in the API environment for local development. This is the port used by the Next.js dev server.
-3. Copy `apps/web/.env.example` to `apps/web/.env.local`. The default API origin is `http://localhost:3000`.
-4. From the repository root run:
+1. Configure the API environment and PostgreSQL connection. The checked-in API configuration currently reads `APP_PORT`, `CLIENT_ID`, `CLIENT_SECRET`, `REDIRECT_URL`, `COOKIE_NAME`, `SESSION_SECRET`, `APP_ENV`, `AZURE_CONNECTION_STRING`, `AZURE_CONTAINER_NAME`, and `DATABASE_URL`.
+2. Configure `apps/web/.env.local` from `apps/web/.env.example`. Set `API_INTERNAL_URL` to the API origin (default `http://localhost:3000`).
+3. From the repository root, run:
 
 ```bash
 pnpm install
 pnpm --filter api dev
 ```
 
-In a second terminal run:
+In a second terminal:
 
 ```bash
 pnpm --filter web dev
@@ -24,49 +23,42 @@ pnpm --filter web dev
 
 Open http://localhost:5000.
 
-The frontend proxies browser requests under `/api/*` to the API. The frontend obtains the current access token from `GET /config`, keeps it in memory, and sends it as a Bearer token on API requests. The token is never hard-coded.
+The browser calls paths under `/api/*`; Next.js rewrites them to the API origin. Keep the browser and API on the same public origin when deploying so the Express session cookie can be sent with post creation and deletion requests.
 
-## Docker Compose
+## Routes used by the frontend
 
-From the repository root, copy `.env.example` to `.env`, set the PostgreSQL and ThunderID values, then run:
+| Purpose | Method and API route | Access |
+|---|---|---|
+| Start Google sign-in | `GET /oauth/google` | Public redirect |
+| Google OAuth callback | `GET /oauth/google/callback` | OAuth provider callback |
+| Read feed | `GET /post/` | Public |
+| Read a post | `GET /post/:id` | Public |
+| Create a post | `POST /post/` | Express session |
+| Delete a post | `DELETE /post/:id` | Express session and post ownership |
 
-```bash
-docker compose up --build -d
-```
+The post creation request is `multipart/form-data` with these fields:
 
-Open http://localhost:3000. The web container reaches the API at `http://api:3000`; port 3001 is published on the host for direct API access. The API health check verifies database connectivity before the web container starts.
+- `content`: required text, up to 5,000 characters.
+- `postType`: `FOUND` or `LOST`.
+- `image`: one required JPEG, PNG, or WebP image, up to 5 MB.
 
-Set `FRONTEND_URL` to the actual public frontend origin when deploying. Configure the same origin in `CORS_ORIGINS` when direct cross-origin API requests are required. The ThunderID client/provider must allow the configured sign-in and sign-out return URLs.
+The field name `image` is required by the API's Multer configuration. The browser must set the multipart boundary itself, so the frontend does not manually set a `Content-Type` header for this request.
 
-## Frontend commands
+The collection response includes the author as `post.user` with `id`, `name`, and `picture`, and the post image URL as `post.imageUrl`.
+
+## Current API boundaries
+
+The current Express app mounts only `/oauth` and `/post`. Although message router source files exist, `/message` is not mounted in `apps/api/src/app.ts`; the frontend therefore displays an unavailable state instead of issuing requests to a missing route.
+
+The current app also does not expose a current-session/profile endpoint or a logout endpoint. The frontend cannot reliably discover the signed-in Google profile from an HttpOnly Express session cookie. After a post is successfully created, its returned `userId` is remembered in the current browser tab to display that author's own-post controls. This is only a UI hint: the API remains responsible for validating the session and ownership on every protected request. A fresh tab may not know which older posts belong to the current account.
+
+## Azure image visibility
+
+The API stores image blobs in Azure and returns the blob URL. The browser can render that URL only when the blob is readable by the browser. If the storage account or container blocks anonymous reads, the image URL will fail; the current API does not return a SAS URL or expose a media-proxy endpoint. The frontend shows an unavailable-image fallback in that case.
+
+## Frontend checks
 
 ```bash
 pnpm --filter web lint
 pnpm --filter web build
-pnpm --filter web start
 ```
-
-The production server listens on port 3000.
-
-## Existing API routes used
-
-| Purpose | Method and route | Authentication |
-|---|---|---|
-| Read current session and access token | `GET /config` | ThunderID session cookie |
-| Sign in | `GET /login` | Redirect flow |
-| Sign out | `GET /logout` | ThunderID session cookie |
-| Read feed | `GET /post/` | Public |
-| Read one post | `GET /post/:id` | Public |
-| Publish a post | `POST /post/` | Bearer token |
-| Delete own post | `DELETE /post/:id` | Bearer token |
-| Read all messages | `GET /message/` | Bearer token |
-| Read a conversation | `GET /message/?with=USER_ID` | Bearer token |
-| Send a message | `POST /message/send?to=USER_ID` | Bearer token |
-
-Message bodies use `{ "text": "..." }`. Post bodies use `{ "content": "...", "postType": "FOUND" }` or `LOST`.
-
-## Data and feature boundaries
-
-Posts and direct messages are stored in PostgreSQL by the existing API. Direct-message inboxes and threads refresh by polling because the API does not expose a realtime event route.
-
-The API does not expose persisted likes, comments, nested replies, reshares, follows, a user directory, or notifications. The frontend does not fake server-side persistence for those features.
