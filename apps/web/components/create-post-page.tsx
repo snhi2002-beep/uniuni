@@ -182,7 +182,7 @@ export function CreatePostPage() {
             </button>
           </section>
         ) : (
-        <section className="box create-post-card">
+          <section className="box create-post-card">
           <Link className="create-post-back" href="/">
             <Icon name="arrow-left" size={17} />
             Back to home feed
@@ -320,8 +320,6 @@ export function CreatePostPage() {
                   <a
                     className="primary"
                     href="/api/oauth/google"
-                    target="_blank"
-                    rel="noopener noreferrer"
                   >
                     Sign in with Google
                   </a>
@@ -329,7 +327,7 @@ export function CreatePostPage() {
               </div>
             ) : null}
           </form>
-        </section>
+          </section>
         )}
       </main>
     </>
