@@ -7,8 +7,9 @@ The Next.js App Router frontend provides the public lost-and-found feed, post de
 Requirements: Node.js 24.21 or newer and pnpm 12.4.2.
 
 1. Configure the API environment and PostgreSQL connection. The checked-in API configuration currently reads `APP_PORT`, `CLIENT_ID`, `CLIENT_SECRET`, `REDIRECT_URL`, `COOKIE_NAME`, `SESSION_SECRET`, `APP_ENV`, `AZURE_CONNECTION_STRING`, `AZURE_CONTAINER_NAME`, and `DATABASE_URL`.
-2. Configure `apps/web/.env.local` from `apps/web/.env.example`. Set `API_INTERNAL_URL` to the API origin (default `http://localhost:3000`).
-3. From the repository root, run:
+2. Set `REDIRECT_URL` to the frontend callback URL, for example `http://localhost:5000/api/oauth/google/callback`, and register that exact URL in the Google OAuth client. In production, use your public frontend origin with the same `/api/oauth/google/callback` path. This sends the callback through the Next.js rewrite so the Express session cookie is returned to the frontend origin. The current `apps/api/.env.example` still contains the older ThunderID variable names, so verify the variable names against `apps/api/src/configs/dotenv.config.ts`.
+3. Configure `apps/web/.env.local` from `apps/web/.env.example`. Set `API_INTERNAL_URL` to the API origin (default `http://localhost:3000`).
+4. From the repository root, run:
 
 ```bash
 pnpm install
