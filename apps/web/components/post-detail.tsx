@@ -3,16 +3,37 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import {
-  formatRelativeTime,
-  getPostById,
-  getPosts,
-  shortId,
-} from "@/lib/api";
+import { formatRelativeTime, getPostById, shortId } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
 import { ProfileMenu } from "@/components/profile-menu";
 import { Avatar, Icon, PostImage } from "@/components/ui";
 import type { Post } from "@/lib/types";
+
+function PostDetailSkeleton() {
+  return (
+    <article
+      className="box feed-skeleton post-detail-skeleton"
+      aria-label="Loading post"
+      role="status"
+    >
+      <span className="feed-loading-label">Loading post…</span>
+      <div className="feed-skeleton-header">
+        <span className="feed-skeleton-shimmer feed-skeleton-avatar" />
+        <div className="feed-skeleton-heading">
+          <span className="feed-skeleton-shimmer feed-skeleton-title" />
+          <span className="feed-skeleton-shimmer feed-skeleton-meta" />
+        </div>
+      </div>
+      <div className="feed-skeleton-content">
+        <span className="feed-skeleton-shimmer post-detail-skeleton-type" />
+        <span className="feed-skeleton-shimmer feed-skeleton-text" />
+        <span className="feed-skeleton-shimmer feed-skeleton-text" />
+        <span className="feed-skeleton-shimmer feed-skeleton-text feed-skeleton-text-short" />
+      </div>
+      <span className="feed-skeleton-shimmer post-detail-skeleton-image" />
+    </article>
+  );
+}
 
 export function PostDetail() {
   const params = useParams<{ id: string }>();
@@ -26,6 +47,7 @@ export function PostDetail() {
 
     async function loadPost() {
       setLoading(true);
+      setPost(null);
       setError(null);
 
       try {
@@ -35,16 +57,12 @@ export function PostDetail() {
           throw new Error("This post ID is invalid.");
         }
 
-        // The list endpoint includes the selected user profile. The detail
-        // endpoint currently returns the post row only, so look up the list
-        // first and fall back to the detail endpoint if needed.
-        const posts = await getPosts(controller.signal);
-        const found = posts.find((item) => item.id === id);
+        // Fetch this post directly. The paginated feed is not a reliable
+        // lookup source because the requested post may be on another page.
+        const result = await getPostById(id, controller.signal);
 
-        if (found) {
-          setPost(found);
-        } else {
-          setPost(await getPostById(id, controller.signal));
+        if (!controller.signal.aborted) {
+          setPost(result);
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
@@ -59,7 +77,12 @@ export function PostDetail() {
       }
     }
 
-    if (params.id) void loadPost();
+    if (params.id) {
+      void loadPost();
+    } else {
+      setLoading(false);
+      setError("This post ID is invalid.");
+    }
 
     return () => controller.abort();
   }, [params.id]);
@@ -67,7 +90,8 @@ export function PostDetail() {
   const isOwnPost = Boolean(viewerId && post?.userId === viewerId);
   const authorName = isOwnPost
     ? "You"
-    : post?.user?.name || (post ? `Member ${shortId(post.userId)}` : "UniUni member");
+    : post?.user?.name ||
+      (post ? `Member ${shortId(post.userId)}` : "UniUni member");
 
   return (
     <>
@@ -87,9 +111,9 @@ export function PostDetail() {
         </div>
       </header>
 
-      <main className="post-detail-layout">
+      <main className="post-detail-layout" aria-busy={loading}>
         {loading ? (
-          <div className="box feed-state">Loading post…</div>
+          <PostDetailSkeleton />
         ) : error || !post ? (
           <div className="box feed-error" role="alert">
             <p>{error ?? "Post not found."}</p>
@@ -100,10 +124,7 @@ export function PostDetail() {
         ) : (
           <article className="box post">
             <header>
-              <Avatar
-                value={authorName}
-                imageUrl={post.user?.picture}
-              />
+              <Avatar value={authorName} imageUrl={post.user?.picture} />
               <div className="post-heading">
                 <h3>{authorName}</h3>
                 <p className="soft">
