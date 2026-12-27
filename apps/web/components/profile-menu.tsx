@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { displayName } from "@/lib/api";
+import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/ui";
-import type { PostAuthor } from "@/lib/types";
 
-export function ProfileMenu({ user }: { user: PostAuthor | null }) {
+export function ProfileMenu() {
+  const { user, status, refreshSession } = useAuth();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const name = displayName(user);
@@ -35,7 +36,27 @@ export function ProfileMenu({ user }: { user: PostAuthor | null }) {
     };
   }, [open]);
 
-  if (!user) {
+  if (status === "checking") {
+    return (
+      <span className="auth-action auth-session-status" role="status">
+        Checking session…
+      </span>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <button
+        className="auth-action sign-in-action auth-session-retry"
+        type="button"
+        onClick={() => void refreshSession()}
+      >
+        Retry session
+      </button>
+    );
+  }
+
+  if (status === "unauthenticated" || !user) {
     return (
       <a className="auth-action sign-in-action" href="/api/oauth/google">
         Sign in with Google
@@ -63,7 +84,7 @@ export function ProfileMenu({ user }: { user: PostAuthor | null }) {
             <Avatar value={name} size="normal" imageUrl={user.picture} />
             <div>
               <b>{name}</b>
-              <span>Profile details from your UniUni post.</span>
+              <span>{user.email || "Signed in with Google"}</span>
             </div>
           </div>
         </div>
