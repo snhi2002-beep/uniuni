@@ -5,6 +5,7 @@ import session from "express-session";
 import cookieParser from 'cookie-parser';
 import postRouter from "./modules/post/post.router.js";
 import oauthRouter from "./modules/oauth/oauth.router.js";
+import authRouter from "./modules/auth/auth.router.js";
 import { configs } from "./configs/dotenv.config.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 
@@ -35,7 +36,7 @@ app.use(
 
 app.use(errorMiddleware)
 
-
+app.use("/auth", authRouter)
 app.use("/oauth", oauthRouter);
 app.use("/post", postRouter)
 
