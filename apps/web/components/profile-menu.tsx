@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { displayName } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
-import { Avatar } from "@/components/ui";
+import { Avatar, Icon } from "@/components/ui";
 
 export function ProfileMenu() {
-  const { user, status, refreshSession } = useAuth();
+  const router = useRouter();
+  const { user, status, refreshSession, signOut } = useAuth();
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const name = displayName(user);
 
@@ -35,6 +39,23 @@ export function ProfileMenu() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open]);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    setSignOutError(null);
+
+    try {
+      await signOut();
+      setOpen(false);
+      router.replace("/");
+    } catch (error) {
+      setSignOutError(
+        error instanceof Error ? error.message : "Could not sign out. Please try again.",
+      );
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   if (status === "checking") {
     return (
@@ -87,6 +108,24 @@ export function ProfileMenu() {
               <span>{user.email || "Signed in with Google"}</span>
             </div>
           </div>
+
+          <div className="profile-menu-divider" />
+
+          {signOutError ? (
+            <p className="profile-menu-error" role="alert">
+              {signOutError}
+            </p>
+          ) : null}
+
+          <button
+            className="profile-menu-logout"
+            type="button"
+            disabled={signingOut}
+            onClick={() => void handleSignOut()}
+          >
+            <Icon name="logout" size={17} />
+            {signingOut ? "Signing out…" : "Sign out"}
+          </button>
         </div>
       ) : null}
     </div>
