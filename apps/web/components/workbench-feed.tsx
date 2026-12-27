@@ -307,20 +307,6 @@ export function WorkbenchFeed() {
         </aside>
 
         <main className="feed-column">
-          <section className="box feed-welcome">
-            <div>
-              <span className="create-post-kicker">UNIUNI COMMUNITY</span>
-              <h1 className="serif">Lost something? Found something?</h1>
-              <p className="soft">
-                Share a listing and help reconnect people with their belongings.
-              </p>
-            </div>
-            <Link className="primary" href="/create-post">
-              <Icon name="plus" size={17} />
-              Create post
-            </Link>
-          </section>
-
           {feedError ? (
             <div className="box feed-error" role="alert">
               <p>{feedError}</p>
