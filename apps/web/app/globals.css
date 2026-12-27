@@ -1065,8 +1065,18 @@ svg {
   font-size: 14px;
   font-weight: 600;
 }
-.profile-menu-logout:hover { background: #fff1f0; }
+.profile-menu-logout:hover:not(:disabled) { background: #fff1f0; }
+.profile-menu-logout:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
 .profile-menu-logout svg { width: 17px; height: 17px; }
+.profile-menu-error {
+  margin: 5px 8px 8px;
+  color: var(--red);
+  font-size: 12px;
+  line-height: 1.45;
+}
 
 
 /* Post options menu */
