@@ -136,3 +136,21 @@
     animation: none;
   }
 }
+
+
+/* Skeleton shown while an individual post is being fetched. */
+.post-detail-skeleton {
+  min-height: 270px;
+}
+.post-detail-skeleton-type {
+  width: 64px;
+  height: 22px;
+  border-radius: 4px;
+}
+.post-detail-skeleton-image {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 38vw, 320px);
+  margin-top: 18px;
+  border-radius: 7px;
+}
