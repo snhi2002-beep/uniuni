@@ -123,9 +123,6 @@ function PostCard({
       </header>
 
       <div className="post-type-row">
-        <span className={`post-type post-type-${item.post.postType.toLowerCase()}`}>
-          {item.post.postType}
-        </span>
         <span className="soft">Post #{item.post.id}</span>
       </div>
 
