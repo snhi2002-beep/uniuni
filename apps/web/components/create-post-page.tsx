@@ -108,7 +108,7 @@ export function CreatePostPage() {
     formData.append("image", imageFile);
 
     try {
-      const response = await apiRequest<ApiEnvelope<Post>>("/post/", {
+      await apiRequest<ApiEnvelope<Post>>("/post/", {
         method: "POST",
         body: formData,
       });
