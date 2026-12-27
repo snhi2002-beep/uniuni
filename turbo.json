@@ -1,17 +1,10 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "globalEnv": [
-    "PORT"
-  ],
+  "globalEnv": ["PORT"],
   "tasks": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        ".env*"
-      ],
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [
         "dist/**",
         ".next/**",
@@ -19,16 +12,11 @@
         "!.next/dev/**",
         "public/dist/**"
       ],
-      "env": [
-        "NEXT_PUBLIC_API_HOST",
-        "API_INTERNAL_URL"
-      ]
+      "env": ["NEXT_PUBLIC_API_HOST"]
     },
     "test": {},
     "lint": {
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
     },
     "dev": {
       "cache": false,
@@ -37,15 +25,5 @@
     "clean": {
       "cache": false
     }
-  },
-  "globalPassThroughEnv": [
-    "APP_PORT",
-    "FRONTEND_URL",
-    "THUNDERID_BASE_URL",
-    "CORS_ORIGINS",
-    "NODE_ENV",
-    "THUNDERID_CLIENT_ID",
-    "THUNDERID_CLIENT_SECRET",
-    "DATABASE_URL"
-  ]
+  }
 }

@@ -13,12 +13,10 @@
     "contract:emit": "prisma contract emit"
   },
   "jest": {
-    "preset": "@repo/jest-presets/node",
-    "moduleNameMapper": {
-      "^(\\.{1,2}/.*)\\.js$": "$1"
-    }
+    "preset": "@repo/jest-presets/node"
   },
   "dependencies": {
+    "@azure/storage-blob": "^12.34.0",
     "@prisma/orm-family-sql": "8.0.0-rc.29",
     "@prisma/orm-framework": "8.0.0-rc.29",
     "@prisma/orm-postgres": "8.0.0-rc.29",
@@ -33,10 +31,14 @@
     "cors": "2.8.6",
     "dotenv": "^18.0.10",
     "express": "5.2.1",
+    "express-session": "^1.19.0",
+    "google-auth-library": "^11.4.1",
     "helmet": "^9.0.0",
     "morgan": "1.12.0",
+    "multer": "^2.5.0",
     "pg": "^8.23.1",
-    "temporal-polyfill": "^1.0.9"
+    "temporal-polyfill": "^1.0.9",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@jest/globals": "30.5.1",
@@ -46,7 +48,9 @@
     "@types/body-parser": "1.19.6",
     "@types/cors": "2.8.19",
     "@types/express": "5.0.6",
+    "@types/express-session": "^1.19.0",
     "@types/morgan": "1.9.10",
+    "@types/multer": "^2.3.0",
     "@types/node": "22.20.2",
     "@types/supertest": "7.2.1",
     "esbuild": "0.28.2",

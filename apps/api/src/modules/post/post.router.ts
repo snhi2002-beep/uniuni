@@ -1,26 +1,20 @@
+
 import { Router } from "express";
-import * as postController from "./post.controller.js";
-import { requireAuth } from "../auth/auth.middleware.js";
-import { syncAuthenticatedUser } from "../user/user.middleware.js";
+import * as postController from "./post.controller";
+import { requireAuth } from "../../middlewares/auth.middleware";
+import { upload } from "../../middlewares/upload.middleware";
 
-const postRouter: Router = Router();
 
-postRouter.get("/", postController.getAllPosts);
+const router: Router = Router();
 
-postRouter.post(
-  "/",
-  requireAuth,
-  syncAuthenticatedUser,
-  postController.createPost,
-);
 
-postRouter.get("/:id", postController.getPostById);
+router.get("/", postController.getAllPosts);
+router.get("/:id", postController.getPostById);
 
-postRouter.delete(
-  "/:id",
-  requireAuth,
-  syncAuthenticatedUser,
-  postController.deletePost,
-);
+router.use(requireAuth);
 
-export default postRouter;
+router.post("/", upload.single("image"), postController.createPost);
+router.delete("/:id", postController.deletePost);
+
+
+export default router;

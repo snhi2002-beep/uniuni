@@ -1,3 +1,4 @@
+
 // use prisma-8
 
 capabilities {
@@ -10,20 +11,59 @@ enum PostType {
   LOST
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  userId    String
-  content   String
-  postType  PostType
-  createdAt DateTime           @default(now()) @onCreate(now())
+model User {
+  id        Uuid   @id @onCreate(uuid())
+  googleId  String @unique
+  email     String @unique
+  name      String
+  picture   String
+
+  // One user can create many posts
+  posts     Post[]
+
+  // One user can send many messages
+  sentMessages Message[] @relation("MessageSender")
+
+  // One user can receive many messages
+  receivedMessages Message[] @relation("MessageReceiver")
+
+  createdAt DateTime @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
 
+model Post {
+  id        Int      @id @default(autoincrement())
+  userId    Uuid
+  content   String
+  postType  PostType
+  imageUrl     String?
+
+  // Post belongs to one user
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  @@index([userId])
+}
+
 model Message {
-  id        Int                @id @default(autoincrement())
-  senderName String
-  senderId  String
-  receiverId String
-  text  String
-  createdAt DateTime           @default(now()) @onCreate(now())
+  id         Int      @id @default(autoincrement())
+
+  senderId   Uuid
+  receiverId Uuid
+
+  // Message sender
+  sender     User     @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  // Message receiver
+  receiver   User     @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  text       String
+
+  createdAt  DateTime @default(now()) @onCreate(now())
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([createdAt])
 }

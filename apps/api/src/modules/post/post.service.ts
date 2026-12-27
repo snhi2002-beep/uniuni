@@ -1,34 +1,61 @@
-import * as postRepository from "./post.repository.js";
-import { HttpError } from "../../errors/http-error.js";
-import { validateCreatePostPayload } from "./post.validation.js";
 
-export class PostServiceError extends HttpError {
-  constructor(message: string, statusCode: number) {
-    super(statusCode, message);
+import { UploadFile } from "../../types/upload";
+import { uploadFileToAzure } from "../../util/upload.handler";
+import * as postRepository from "./post.repository";
+
+
+type PostType = "FOUND" | "LOST";
+
+type CreatePostInput = {
+  content: string;
+  postType: PostType;
+  userId: string
+};
+
+
+export class PostServiceError extends Error {
+  constructor(
+    message: string,
+    public readonly statusCode: number,
+  ) {
+    super(message);
     this.name = "PostServiceError";
   }
 }
 
-export const createPost = async (data: unknown, userId: string) => {
-  const validation = validateCreatePostPayload(data);
 
-  if (!validation.valid) {
-    throw new PostServiceError(validation.message, 400);
+export const createPost = async (data: CreatePostInput, userId: string, file: UploadFile) => {
+  const content = data.content?.trim();
+
+  if (!content) {
+    throw new PostServiceError(
+      "Post content is required",
+      400,
+    );
   }
 
-  if (typeof userId !== "string" || !userId.trim()) {
-    throw new PostServiceError("Authenticated user ID is missing", 401);
+  if (!["FOUND", "LOST"].includes(data.postType)) {
+    throw new PostServiceError(
+      "Invalid post type",
+      400,
+    );
   }
+
+  const image = await uploadFileToAzure(file);
 
   return postRepository.createPost({
-    ...validation.data,
+    content,
+    postType: data.postType,
     userId,
+    imageUrl: image.url
   });
 };
+
 
 export const getAllPosts = async () => {
   return postRepository.findAllPosts();
 };
+
 
 export const getPostById = async (id: number) => {
   if (!Number.isInteger(id) || id <= 0) {
@@ -44,19 +71,15 @@ export const getPostById = async (id: number) => {
   return post;
 };
 
+
 export const removePost = async (postId: number, userId: string) => {
   if (!Number.isInteger(postId) || postId <= 0) {
     throw new PostServiceError("Invalid post ID", 400);
   }
-
   const post = await postRepository.findPostById(postId);
 
-  if (!post) {
-    throw new PostServiceError("Post not found", 404);
-  }
-
-  if (post.userId !== userId) {
-    throw new PostServiceError("You can only delete your own posts", 403);
+  if(post?.userId !== userId){
+    throw new PostServiceError("Unauthorized", 401);
   }
 
   const deletedPost = await postRepository.deletePost(postId);
@@ -67,3 +90,4 @@ export const removePost = async (postId: number, userId: string) => {
 
   return deletedPost;
 };
+
