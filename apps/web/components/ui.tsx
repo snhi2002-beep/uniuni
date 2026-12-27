@@ -177,6 +177,7 @@ export function PostImage({ src, alt }: { src: string; alt: string }) {
         width={1200}
         height={900}
         unoptimized
+        loading="lazy"
         className="post-image"
         onError={() => setFailed(true)}
       />

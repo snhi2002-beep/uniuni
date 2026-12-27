@@ -56,6 +56,26 @@ export const getAllPosts = async () => {
   return postRepository.findAllPosts();
 };
 
+export const getPaginatedPosts = async (page: number, limit: number) => {
+  const safePage = Math.max(1, Math.floor(page));
+  const safeLimit = Math.min(50, Math.max(1, Math.floor(limit)));
+
+  // Fetch one extra row so the client can tell whether another page exists.
+  const rows = await postRepository.findPostsPaginated(
+    safePage,
+    safeLimit + 1,
+  );
+
+  return {
+    posts: rows.slice(0, safeLimit),
+    pagination: {
+      page: safePage,
+      limit: safeLimit,
+      hasMore: rows.length > safeLimit,
+    },
+  };
+};
+
 
 export const getPostById = async (id: number) => {
   if (!Number.isInteger(id) || id <= 0) {

@@ -26,7 +26,7 @@ export const createPost = async (data: CreatePostInput) => {
 
 export const findAllPosts = async () => {
   return db.orm.public.Post
-    .select("id", "postType", "content", "imageUrl", "createdAt")
+    .select("id", "userId", "postType", "content", "imageUrl", "createdAt")
     .include("user", (user) => user.select("id", "name", "picture"))
     .orderBy((post) => post.createdAt.desc())
     .all();
@@ -81,16 +81,15 @@ export const findPostsPaginated = async (
 ) => {
   const safePage = Math.max(1, page);
   const safeLimit = Math.min(100, Math.max(1, limit));
-
   const offset = (safePage - 1) * safeLimit;
 
-  const posts = await db.orm.public.Post
+  return db.orm.public.Post
+    .select("id", "userId", "postType", "content", "imageUrl", "createdAt")
+    .include("user", (user) => user.select("id", "name", "picture"))
     .orderBy((post) => post.createdAt.desc())
     .limit(safeLimit)
     .offset(offset)
     .all();
-
-  return posts;
 };
 
 

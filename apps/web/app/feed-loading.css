@@ -1,0 +1,138 @@
+/* Feed skeletons and incremental loading states. */
+.feed-skeleton {
+  overflow: hidden;
+  padding: 16px;
+  border-radius: 8px;
+}
+
+.feed-skeleton-shimmer {
+  display: block;
+  background: linear-gradient(
+    100deg,
+    #eceef1 20%,
+    #f7f8f9 42%,
+    #eceef1 64%
+  );
+  background-size: 220% 100%;
+  animation: feed-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+
+.feed-skeleton-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.feed-skeleton-avatar {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.feed-skeleton-heading {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 9px;
+}
+
+.feed-skeleton-title {
+  width: min(190px, 48%);
+  height: 14px;
+  border-radius: 5px;
+}
+
+.feed-skeleton-meta {
+  width: min(130px, 36%);
+  height: 10px;
+  border-radius: 5px;
+}
+
+.feed-skeleton-content {
+  display: grid;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.feed-skeleton-text {
+  width: 100%;
+  height: 11px;
+  border-radius: 5px;
+}
+
+.feed-skeleton-text-short {
+  width: 62%;
+}
+
+.feed-skeleton-image {
+  width: 100%;
+  height: 176px;
+  margin-top: 18px;
+  border-radius: 7px;
+}
+
+.feed-skeleton-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 15px;
+  margin-top: 13px;
+  border-top: 1px solid var(--rule);
+}
+
+.feed-skeleton-detail {
+  width: 82px;
+  height: 11px;
+  border-radius: 5px;
+}
+
+.feed-loading-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.feed-load-more-sentinel {
+  width: 100%;
+  height: 1px;
+}
+
+.feed-load-more-error {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 16px;
+  color: var(--red);
+  text-align: center;
+}
+
+.feed-end-note {
+  padding: 10px 0 2px;
+  color: var(--soft);
+  font-size: 13px;
+  text-align: center;
+}
+
+@keyframes feed-skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -120% 0; }
+}
+
+@media (max-width: 520px) {
+  .feed-skeleton {
+    padding: 13px;
+  }
+
+  .feed-skeleton-image {
+    height: 145px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-skeleton-shimmer {
+    animation: none;
+  }
+}
