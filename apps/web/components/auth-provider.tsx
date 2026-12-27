@@ -9,48 +9,94 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ApiError, apiRequest } from "@/lib/api";
+import type { ApiEnvelope, AuthUser } from "@/lib/types";
+
+export type AuthStatus =
+  | "checking"
+  | "authenticated"
+  | "unauthenticated"
+  | "error";
 
 type AuthContextValue = {
-  /**
-   * This is only a browser-tab hint learned from a successful post creation.
-   * The current API has no endpoint for reading the active session/profile.
-   * The API remains the authority for every protected write.
-   */
+  user: AuthUser | null;
   viewerId: string | null;
-  rememberViewerId: (id: string) => void;
+  status: AuthStatus;
+  refreshSession: () => Promise<void>;
 };
 
-const VIEWER_STORAGE_KEY = "uniuni.viewer-id";
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [viewerId, setViewerId] = useState<string | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [status, setStatus] = useState<AuthStatus>("checking");
+
+  const verifySession = useCallback(async (signal?: AbortSignal) => {
+    setStatus("checking");
+
+    try {
+      const response = await apiRequest<ApiEnvelope<AuthUser | null>>(
+        "/auth/config",
+        { signal },
+      );
+
+      if (signal?.aborted) return;
+
+      const currentUser = response.data;
+      if (
+        !response.success ||
+        !currentUser ||
+        typeof currentUser.id !== "string" ||
+        !currentUser.id.trim()
+      ) {
+        setUser(null);
+        setStatus("unauthenticated");
+        return;
+      }
+
+      setUser({
+        id: currentUser.id,
+        name:
+          typeof currentUser.name === "string" && currentUser.name.trim()
+            ? currentUser.name
+            : "UniUni member",
+        picture:
+          typeof currentUser.picture === "string"
+            ? currentUser.picture
+            : null,
+        email:
+          typeof currentUser.email === "string"
+            ? currentUser.email
+            : null,
+      });
+      setStatus("authenticated");
+    } catch (error) {
+      if (signal?.aborted) return;
+
+      setUser(null);
+      setStatus(
+        error instanceof ApiError && error.status === 401
+          ? "unauthenticated"
+          : "error",
+      );
+    }
+  }, []);
 
   useEffect(() => {
-    try {
-      setViewerId(window.sessionStorage.getItem(VIEWER_STORAGE_KEY));
-    } catch {
-      // Storage may be unavailable in strict privacy contexts. The app still
-      // works; it simply cannot remember which posts were created in this tab.
-    }
-  }, []);
+    const controller = new AbortController();
+    void verifySession(controller.signal);
 
-  const rememberViewerId = useCallback((id: string) => {
-    const normalized = id.trim();
-    if (!normalized) return;
+    return () => controller.abort();
+  }, [verifySession]);
 
-    setViewerId(normalized);
+  const refreshSession = useCallback(async () => {
+    await verifySession();
+  }, [verifySession]);
 
-    try {
-      window.sessionStorage.setItem(VIEWER_STORAGE_KEY, normalized);
-    } catch {
-      // Keep the in-memory value for the current page session.
-    }
-  }, []);
-
+  const viewerId = user?.id ?? null;
   const value = useMemo(
-    () => ({ viewerId, rememberViewerId }),
-    [viewerId, rememberViewerId],
+    () => ({ user, viewerId, status, refreshSession }),
+    [user, viewerId, status, refreshSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
