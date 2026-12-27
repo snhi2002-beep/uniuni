@@ -23,6 +23,7 @@ type AuthContextValue = {
   viewerId: string | null;
   status: AuthStatus;
   refreshSession: () => Promise<void>;
+  signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -93,10 +94,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await verifySession();
   }, [verifySession]);
 
+  const signOut = useCallback(async () => {
+    const response = await apiRequest<ApiEnvelope<null>>("/auth/logout", {
+      method: "POST",
+    });
+
+    if (!response.success) {
+      throw new Error(response.message || "Could not sign out.");
+    }
+
+    setUser(null);
+    setStatus("unauthenticated");
+  }, []);
+
   const viewerId = user?.id ?? null;
   const value = useMemo(
-    () => ({ user, viewerId, status, refreshSession }),
-    [user, viewerId, status, refreshSession],
+    () => ({ user, viewerId, status, refreshSession, signOut }),
+    [user, viewerId, status, refreshSession, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
