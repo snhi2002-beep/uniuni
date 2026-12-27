@@ -1,30 +1,40 @@
 # UniUni frontend
 
-The Next.js App Router frontend provides the public lost-and-found feed, post details, and image-backed post creation. It communicates with the Express API through the same-origin `/api/*` rewrite configured in `next.config.ts`.
+The Next.js App Router frontend provides the UniUni lost-and-found feed, post creation with an item photo, and post details. It communicates with the Express API through the same-origin `/api/*` rewrite.
 
 ## Local development
 
 Requirements: Node.js 24.21 or newer and pnpm 12.4.2.
 
-1. Configure the API environment and PostgreSQL connection. The checked-in API configuration currently reads `APP_PORT`, `CLIENT_ID`, `CLIENT_SECRET`, `REDIRECT_URL`, `COOKIE_NAME`, `SESSION_SECRET`, `APP_ENV`, `AZURE_CONNECTION_STRING`, `AZURE_CONTAINER_NAME`, and `DATABASE_URL`.
-2. Set `REDIRECT_URL` to the frontend callback URL, for example `http://localhost:5000/api/oauth/google/callback`, and register that exact URL in the Google OAuth client. In production, use your public frontend origin with the same `/api/oauth/google/callback` path. This sends the callback through the Next.js rewrite so the Express session cookie is returned to the frontend origin. The current `apps/api/.env.example` still contains the older ThunderID variable names, so verify the variable names against `apps/api/src/configs/dotenv.config.ts`.
-3. Configure `apps/web/.env.local` from `apps/web/.env.example`. Set `API_INTERNAL_URL` to the API origin (default `http://localhost:3000`).
-4. From the repository root, run:
+1. Configure the API environment and PostgreSQL connection. The current backend reads these variables in `apps/api/src/configs/dotenv.config.ts` and related modules:
+
+   - `APP_PORT=3000`
+   - `APP_ENV=dev` for local HTTP development. The backend sets the session cookie's `Secure` flag when `APP_ENV=prod`; leaving the default `prod` while using plain `http://localhost` prevents the browser from sending that cookie.
+   - `CLIENT_ID` and `CLIENT_SECRET` for the Google OAuth client
+   - `REDIRECT_URL=http://localhost:5000/api/oauth/google/callback`
+   - `COOKIE_NAME` (optional; defaults to `express.sid`)
+   - `SESSION_SECRET` (set a long random secret)
+   - `DATABASE_URL`
+   - `AZURE_CONNECTION_STRING` and `AZURE_CONTAINER_NAME`
+
+   The current `.env.example` still contains older ThunderID variable names; use the actual names read by `apps/api/src/configs/dotenv.config.ts`.
+
+2. In the Google OAuth client configuration, register the exact callback URL `http://localhost:5000/api/oauth/google/callback` as an authorised redirect URI. For production, use your public frontend origin followed by `/api/oauth/google/callback`, and set `REDIRECT_URL` to that same URL. The callback is deliberately sent through the frontend rewrite so the Express session cookie is issued for the frontend origin.
+3. Copy `apps/web/.env.example` to `apps/web/.env.local`. Set `API_INTERNAL_URL=http://localhost:3000` for local development.
+4. From the repository root, install dependencies and start the API:
 
 ```bash
 pnpm install
 pnpm --filter api dev
 ```
 
-In a second terminal:
+In a second terminal, start the frontend:
 
 ```bash
 pnpm --filter web dev
 ```
 
 Open http://localhost:5000.
-
-The browser calls paths under `/api/*`; Next.js rewrites them to the API origin. Keep the browser and API on the same public origin when deploying so the Express session cookie can be sent with post creation and deletion requests.
 
 ## Routes used by the frontend
 
@@ -37,25 +47,25 @@ The browser calls paths under `/api/*`; Next.js rewrites them to the API origin.
 | Create a post | `POST /post/` | Express session |
 | Delete a post | `DELETE /post/:id` | Express session and post ownership |
 
-The post creation request is `multipart/form-data` with these fields:
+Post creation is sent as `multipart/form-data` with:
 
 - `content`: required text, up to 5,000 characters.
 - `postType`: `FOUND` or `LOST`.
 - `image`: one required JPEG, PNG, or WebP image, up to 5 MB.
 
-The field name `image` is required by the API's Multer configuration. The browser must set the multipart boundary itself, so the frontend does not manually set a `Content-Type` header for this request.
+The `image` field name matches the backend's Multer configuration. The browser sets the multipart boundary automatically, so the frontend does not set the `Content-Type` header manually.
 
-The collection response includes the author as `post.user` with `id`, `name`, and `picture`, and the post image URL as `post.imageUrl`.
+The feed response includes `post.user` with `id`, `name`, and `picture`, plus `post.imageUrl`.
 
 ## Current API boundaries
 
-The current Express app mounts only `/oauth` and `/post`. Although message router source files exist, `/message` is not mounted in `apps/api/src/app.ts`; the frontend therefore displays an unavailable state instead of issuing requests to a missing route.
+The current Express app mounts `/oauth` and `/post`. Message router source files exist, but `/message` is not mounted in `apps/api/src/app.ts`; the frontend therefore shows an unavailable state rather than sending requests to a missing route.
 
-The current app also does not expose a current-session/profile endpoint or a logout endpoint. The frontend cannot reliably discover the signed-in Google profile from an HttpOnly Express session cookie. After a post is successfully created, its returned `userId` is remembered in the current browser tab to display that author's own-post controls. This is only a UI hint: the API remains responsible for validating the session and ownership on every protected request. A fresh tab may not know which older posts belong to the current account.
+The API does not expose a current-session/profile endpoint or a logout endpoint. Since the session cookie is HttpOnly, the frontend cannot inspect the signed-in user directly. After a post is successfully created, its returned `userId` is remembered in the current browser tab as a display hint for own-post controls. This is not an authentication mechanism: the API continues to validate the session and post ownership on protected requests. A fresh tab may not know which older posts belong to the active account.
 
 ## Azure image visibility
 
-The API stores image blobs in Azure and returns the blob URL. The browser can render that URL only when the blob is readable by the browser. If the storage account or container blocks anonymous reads, the image URL will fail; the current API does not return a SAS URL or expose a media-proxy endpoint. The frontend shows an unavailable-image fallback in that case.
+The API stores images in Azure and returns the blob URL. The browser can render that URL only if the blob is readable by the browser. When the storage account/container blocks anonymous reads, the image cannot load; the current API does not return a SAS URL or expose a media-proxy endpoint. The frontend shows an image-unavailable fallback in that case.
 
 ## Frontend checks
 
