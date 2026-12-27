@@ -87,39 +87,44 @@ function PostCard({
           </div>
         </div>
 
-        {ownsPost ? (
-          <div className="post-header-actions">
-            <div className="post-menu-wrap" ref={menuRef}>
-              <button
-                className="icon-btn"
-                type="button"
-                aria-label="Post options"
-                title="Post options"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((open) => !open)}
-              >
-                <Icon name="more" size={18} />
-              </button>
+        <div className="post-header-actions">
+          <div className="post-menu-wrap" ref={menuRef}>
+            <button
+              className="icon-btn"
+              type="button"
+              aria-label="Post options"
+              title="Post options"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <Icon name="more" size={18} />
+            </button>
 
-              {menuOpen ? (
-                <div className="menu post-action-menu" role="menu">
-                  <button
-                    className="menu-item danger"
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onDeletePost(item.post);
-                    }}
-                  >
-                    Delete post
-                  </button>
-                </div>
-              ) : null}
-            </div>
+            {menuOpen ? (
+              <div className="menu post-action-menu" role="menu">
+                <button
+                  className="menu-item danger"
+                  type="button"
+                  role="menuitem"
+                  disabled={!ownsPost}
+                  title={
+                    ownsPost
+                      ? "Delete this post"
+                      : "You can only delete your own posts"
+                  }
+                  onClick={() => {
+                    if (!ownsPost) return;
+                    setMenuOpen(false);
+                    onDeletePost(item.post);
+                  }}
+                >
+                  Delete post
+                </button>
+              </div>
+            ) : null}
           </div>
-        ) : null}
+        </div>
       </header>
 
       <p className="text">{item.post.content}</p>
