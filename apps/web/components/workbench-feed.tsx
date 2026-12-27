@@ -122,9 +122,7 @@ function PostCard({
         ) : null}
       </header>
 
-      <div className="post-type-row">
-        <span className="soft">Post #{item.post.id}</span>
-      </div>
+      <p className="text">{item.post.content}</p>
 
       {item.post.imageUrl ? (
         <PostImage
@@ -132,8 +130,6 @@ function PostCard({
           alt={`${item.post.postType.toLowerCase()} item posted by ${authorName}`}
         />
       ) : null}
-
-      <p className="text">{item.post.content}</p>
 
       <div className="post-card-footer">
         <Link className="post-detail-link" href={`/posts/${item.post.id}`}>
