@@ -144,29 +144,6 @@
   min-height: 40px;
 }
 
-.feed-welcome {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 18px;
-  padding: 18px;
-}
-
-.feed-welcome h1 {
-  margin-top: 4px;
-  color: var(--navy);
-  font-size: 23px;
-}
-
-.feed-welcome p {
-  margin-top: 5px;
-  font-size: 13px;
-}
-
-.feed-welcome .primary {
-  flex: none;
-}
-
 .empty-state {
   display: grid;
   justify-items: start;
@@ -223,16 +200,6 @@
 }
 
 @media (max-width: 600px) {
-  .feed-welcome {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .feed-welcome .primary {
-    width: 100%;
-    justify-content: center;
-  }
-
   .post-image-wrap {
     padding-inline: 12px;
   }
